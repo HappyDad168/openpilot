@@ -214,6 +214,10 @@ def handle_agnos_update() -> None:
   if cur_version == updated_version:
     return
 
+  if HARDWARE.get_device_type() == "tici" and os.environ.get("ALLOW_TICI_AGNOS_OTA") != "1":
+    cloudlog.warning("Skipping stock AGNOS OTA on comma 3 (tici) to protect tici bootloaders and kernel")
+    return
+
   # prevent an openpilot getting swapped in with a mismatched or partially downloaded agnos
   set_consistent_flag(False)
 

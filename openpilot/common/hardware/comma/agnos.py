@@ -208,7 +208,21 @@ def flash_partition(target_slot_number: int, partition: dict, cloudlog, standalo
       out.write(partition['hash_raw'].lower().encode())
 
 
+def _is_tici() -> bool:
+  try:
+    with open("/sys/firmware/devicetree/base/model") as f:
+      return "tici" in f.read().strip("\x00")
+  except OSError:
+    return False
+
+
 def swap(manifest_path: str, target_slot_number: int, cloudlog) -> None:
+  if _is_tici() and os.environ.get("ALLOW_TICI_AGNOS_OTA") != "1":
+    msg = "Refusing to flash/swap stock AGNOS OTA on comma 3 (tici); set ALLOW_TICI_AGNOS_OTA=1 to override"
+    if cloudlog is not None:
+      cloudlog.error(msg)
+    raise RuntimeError(msg)
+
   update = json.load(open(manifest_path))
   for partition in update:
     if not partition.get('full_check', False):
@@ -224,6 +238,12 @@ def swap(manifest_path: str, target_slot_number: int, cloudlog) -> None:
 
 
 def flash_agnos_update(manifest_path: str, target_slot_number: int, cloudlog, standalone=False) -> None:
+  if _is_tici() and os.environ.get("ALLOW_TICI_AGNOS_OTA") != "1":
+    msg = "Refusing to flash/swap stock AGNOS OTA on comma 3 (tici); set ALLOW_TICI_AGNOS_OTA=1 to override"
+    if cloudlog is not None:
+      cloudlog.error(msg)
+    raise RuntimeError(msg)
+
   update = json.load(open(manifest_path))
 
   cloudlog.info(f"Target slot {target_slot_number}")
