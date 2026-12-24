@@ -2,6 +2,7 @@
 # simple pandad wrapper that updates the panda first
 import os
 import signal
+import struct
 import subprocess
 
 from panda import Panda, PandaDFU
@@ -10,11 +11,24 @@ from openpilot.common.params import Params
 from openpilot.common.hardware import HARDWARE
 from openpilot.common.swaglog import cloudlog
 
+# Legacy comma 3 internal STM32F413 panda (dos) constants — kept local so panda/ submodule stays untouched.
+HW_TYPE_DOS = b'\x06'
+HEALTH_V16_STRUCT = struct.Struct("<IIIIIIIIBBBBBHBBBHfBBHBHHB")
+assert HEALTH_V16_STRUCT.size == 58
+
+
+def _dos_heartbeat_lost(p: Panda) -> bool:
+  dat = p._handle.controlRead(Panda.REQUEST_IN, 0xd2, 0, 0, HEALTH_V16_STRUCT.size)
+  if len(dat) < HEALTH_V16_STRUCT.size:
+    return False
+  fields = HEALTH_V16_STRUCT.unpack(dat[:HEALTH_V16_STRUCT.size])
+  return bool(fields[16])  # heartbeat_lost_pkt
+
 
 def panda_ready() -> bool:
   """Is the panda up and running the firmware we ship?"""
   try:
-    # a healthy panda answers on SPI within ~200ms of reset
+    # a healthy panda answers within ~200ms of reset
     if not Panda.wait_for_panda(None, timeout=1):
       cloudlog.warning("no panda found")
       return False
@@ -22,6 +36,9 @@ def panda_ready() -> bool:
       if p.bootstub:
         cloudlog.warning(f"panda stuck in bootstub, version {p.get_version()}")
         return False
+      if p.get_type() == HW_TYPE_DOS:
+        cloudlog.info("legacy comma 3 (dos) panda detected; keeping unmodified stock F4 firmware")
+        return True
       if not p.up_to_date():
         cloudlog.warning(f"panda firmware out of date, version {p.get_version()}")
         return False
@@ -63,6 +80,11 @@ def main() -> None:
   try:
     for s in Panda.list():
       with Panda(s) as p:
+        if p.get_type() == HW_TYPE_DOS:
+          if not p.bootstub and _dos_heartbeat_lost(p):
+            Params().put_bool("PandaHeartbeatLost", True, block=True)
+            cloudlog.event("heartbeat lost", deviceState={"hw_type": "dos"})
+          continue
         health = p.health()
         if p.is_internal() and health["heartbeat_lost"]:
           Params().put_bool("PandaHeartbeatLost", True, block=True)
@@ -78,6 +100,9 @@ def main() -> None:
 
       HARDWARE.reset_internal_panda()
       if not panda_ready():
+        if HARDWARE.get_device_type() == "tici":
+          cloudlog.error("comma 3 (tici) dos panda not ready; refusing to flash H7 firmware onto F4 MCU")
+          continue
         flash_panda()
         assert panda_ready(), "panda not ready after flashing"
 
