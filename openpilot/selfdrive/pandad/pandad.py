@@ -4,6 +4,7 @@ import os
 import signal
 import struct
 import subprocess
+import time
 
 from panda import Panda, PandaDFU
 from openpilot.common.basedir import BASEDIR
@@ -28,8 +29,9 @@ def _dos_heartbeat_lost(p: Panda) -> bool:
 def panda_ready() -> bool:
   """Is the panda up and running the firmware we ship?"""
   try:
-    # a healthy panda answers within ~200ms of reset
-    if not Panda.wait_for_panda(None, timeout=1):
+    # a healthy SPI panda answers within ~200ms of reset; comma 3 (tici) USB re-enumeration takes ~1-3s
+    timeout = 5 if HARDWARE.get_device_type() == "tici" else 1
+    if not Panda.wait_for_panda(None, timeout=timeout):
       cloudlog.warning("no panda found")
       return False
     with Panda(cli=False) as p:
@@ -99,9 +101,13 @@ def main() -> None:
       count += 1
 
       HARDWARE.reset_internal_panda()
+      if HARDWARE.get_device_type() == "tici":
+        # allow USB disconnect to settle before polling for re-enumeration
+        time.sleep(0.2)
       if not panda_ready():
         if HARDWARE.get_device_type() == "tici":
           cloudlog.error("comma 3 (tici) dos panda not ready; refusing to flash H7 firmware onto F4 MCU")
+          time.sleep(1.0)
           continue
         flash_panda()
         assert panda_ready(), "panda not ready after flashing"

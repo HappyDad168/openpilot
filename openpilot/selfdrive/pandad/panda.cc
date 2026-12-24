@@ -133,9 +133,11 @@ void Panda::set_alternative_experience(uint16_t alternative_experience) {
 std::string Panda::serial_read(int port_number) {
   std::string ret;
   char buffer[USBPACKET_MAX_SIZE] = {};
+  // Stock v0.10.0 comma 3 (dos) firmware uses 0xe0 (UART read) rather than 0xb6 (UART-less debug log read).
+  const uint8_t req = (hw_type == cereal::PandaState::PandaType::DOS) ? 0xe0 : 0xb6;
 
   while (true) {
-    int bytes_read = handle->control_read(0xb6, port_number, 0, (unsigned char *)buffer, USBPACKET_MAX_SIZE);
+    int bytes_read = handle->control_read(req, port_number, 0, (unsigned char *)buffer, USBPACKET_MAX_SIZE);
     if (bytes_read <= 0) {
       break;
     }
