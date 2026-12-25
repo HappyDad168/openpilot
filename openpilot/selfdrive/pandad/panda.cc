@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "openpilot/cereal/messaging/messaging.h"
+#include "common/hardware/hw.h"
 #include "common/swaglog.h"
 #include "common/util.h"
 
@@ -85,7 +86,7 @@ health_t translate_health_v16(const health_v16_t &v16) {
 
 Panda::Panda(std::string serial) {
 #ifndef __APPLE__
-  if (util::file_exists("/dev/spidev0.0")) {
+  if (Hardware::get_device_type() != cereal::InitData::DeviceType::TICI && util::file_exists("/dev/spidev0.0")) {
     try {
       handle = std::make_unique<PandaSpiHandle>(serial);
       LOGW("connected to %s over SPI", handle->hw_serial.c_str());
@@ -110,7 +111,7 @@ std::string Panda::hw_serial() {
 std::vector<std::string> Panda::list() {
   std::vector<std::string> serials;
 #ifndef __APPLE__
-  if (util::file_exists("/dev/spidev0.0")) {
+  if (Hardware::get_device_type() != cereal::InitData::DeviceType::TICI && util::file_exists("/dev/spidev0.0")) {
     serials = PandaSpiHandle::list();
   }
 #endif
