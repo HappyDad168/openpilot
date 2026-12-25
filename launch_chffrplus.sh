@@ -80,8 +80,10 @@ function launch {
   # hardware specific init
   if [ -f /AGNOS ]; then
     agnos_init
-    # after agnos_init, the AGNOS updater needs NetworkManager. systemd-cat: errors go to the journal
-    until setsid -w systemd-cat -t networkd python3 "$DIR/openpilot/system/networkd.py" < /dev/null; do sleep 1; done &
+    # AGNOS 20.8 runit already runs /usr/comma/networkd.py as a service; skip legacy systemd-cat launcher if present
+    if [ ! -d /etc/service/networkd ] && command -v systemd-cat >/dev/null 2>&1; then
+      until setsid -w systemd-cat -t networkd python3 "$DIR/openpilot/system/networkd.py" < /dev/null; do sleep 1; done &
+    fi
   fi
 
   # write tmux scrollback to a file
