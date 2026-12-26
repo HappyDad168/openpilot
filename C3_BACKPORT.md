@@ -69,16 +69,27 @@ Verified on real comma 3 (`tici`) hardware running AGNOS 20.8 (`nyaasen/agnos-bu
 
 ## Requirements & Setup
 
-1. **Install AGNOS 20.8 for comma 3 (`tici`) first** from [`nyaasen/agnos-builder` (`c3-backport`)](https://github.com/nyaasen/agnos-builder/tree/c3-backport) (prebuilt release [`v20.8-c3`](https://github.com/nyaasen/agnos-builder/releases/tag/v20.8-c3)). Follow its bootloader warning strictly: **NEVER flash 3X/four bootloaders (`xbl`, `xbl_config`, `abl`, `aop`, `devcfg`) onto a comma 3** — flash only `boot` and `system` to the inactive A/B slot.
-2. **Install via Custom Software URL** (once booted into AGNOS 20.8 setup):
+### Option A — Hands-Free Install from Stock AGNOS 12.8 (no SSH / laptop needed)
+1. On a stock **comma 3 (`tici`)** running AGNOS 12.8, open **Custom Software** in setup and enter:
+   ```text
+   https://installer.comma.ai/nyaasen/c3-backport
+   ```
+   *(or just `nyaasen/c3-backport` on the setup screen).*
+2. The stock AGNOS 12.8 installer clones this branch and launches `launch_chffrplus.sh`. `agnos_init` detects that the bundled `glibc 2.38` raylib `updater` binary cannot run on AGNOS 12.8 and automatically falls back to `agnos.py --swap agnos_tici.json`, streaming **only `boot` and `system`** of AGNOS 20.8 (`v20.8-c3`) to the **inactive A/B slot** (leaving stock AGNOS 12.8 bootloaders and the existing slot untouched for rollback), verifying SHA-256 hashes, swapping slots, and rebooting into AGNOS 20.8.
+3. On first boot in AGNOS 20.8, `launch_chffrplus.sh` automatically materializes Git LFS models via `tools/lfs.sh pull`, builds openpilot `v1.0.1`, and starts openpilot.
+
+### Option B — Fresh Install on a Comma 3 Already Running AGNOS 20.8 (`v20.8-c3`)
+1. If flashing AGNOS 20.8 first (over SSH via `agnos.py --swap agnos_tici.json` or USB-C `fastboot` from [`nyaasen/agnos-builder` release `v20.8-c3`](https://github.com/nyaasen/agnos-builder/releases/tag/v20.8-c3)), follow the bootloader warning strictly: **NEVER flash 3X/four bootloaders (`xbl`, `xbl_config`, `abl`, `aop`, `devcfg`) onto a comma 3** — flash only `boot` and `system` to the inactive A/B slot.
+2. In AGNOS 20.8 setup, choose **Custom Software** and enter:
    ```text
    https://github.com/nyaasen/openpilot/releases/latest/download/installer
    ```
-   *(Note: do **not** use `installer.comma.ai/nyaasen/c3-backport` on AGNOS 20.8 — comma's installer generator serves an upstream binary whose `HardwareComma::get_device_type()` only includes `tizi`/`mici` and aborts on `tici`. The `installer` asset on this repo's GitHub Release is built from this branch with `tici` support enabled.)*
+   *(Note: do **not** use `installer.comma.ai/nyaasen/c3-backport` once already on AGNOS 20.8 — comma's AGNOS 20.8 installer generator serves an upstream binary whose `HardwareComma::get_device_type()` only includes `tizi`/`mici` and aborts on `tici`. The `installer` asset on this repo's GitHub Release is built from this branch with `tici` support and `nolfs` clone flags enabled.)*
 
-   **Or clone manually with submodules and Git LFS:**
-   ```sh
-   git clone -b c3-backport --recurse-submodules https://github.com/nyaasen/openpilot.git
-   ```
-   Submodules `panda`, `msgq_repo`, `rednose_repo`, `teleoprtc_repo`, and `tinygrad_repo` remain pointed at upstream; only `opendbc_repo` points to `../opendbc.git`.
-3. **Automatic Updates:** Once installed on `c3-backport`, both openpilot git updates and `tici`-safe `boot`+`system`-only AGNOS OTAs (`openpilot/system/hardware/comma/agnos_tici.json`) are downloaded and applied automatically through the built-in UI updater, while bootloader partitions remain strictly blocked on `tici`.
+### Manual Clone & Automatic Updates
+- **Manual clone:**
+  ```sh
+  git clone -b c3-backport --recurse-submodules https://github.com/nyaasen/openpilot.git
+  ```
+  Submodules `panda`, `msgq_repo`, `rednose_repo`, `teleoprtc_repo`, and `tinygrad_repo` remain pointed at upstream; only `opendbc_repo` points to `../opendbc.git`.
+- **Automatic Updates:** Once installed on `c3-backport`, both openpilot git updates and `tici`-safe `boot`+`system`-only AGNOS OTAs (`openpilot/system/hardware/comma/agnos_tici.json`) are downloaded and applied automatically through the built-in UI updater, while bootloader partitions remain strictly blocked on `tici`.

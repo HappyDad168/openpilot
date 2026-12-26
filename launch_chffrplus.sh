@@ -15,17 +15,39 @@ function agnos_init {
   # Check if AGNOS update is required
   if [ "$(< /VERSION)" != "$AGNOS_VERSION" ]; then
     AGNOS_PY="$DIR/openpilot/common/hardware/comma/agnos.py"
+    UPDATER="$DIR/openpilot/common/hardware/comma/updater"
     MANIFEST="$DIR/openpilot/system/hardware/comma/agnos.json"
     if grep -q "comma tici" /sys/firmware/devicetree/base/model 2>/dev/null; then
       MANIFEST="$DIR/openpilot/system/hardware/comma/agnos_tici.json"
     fi
     if [ -f "$MANIFEST" ]; then
-      if "$AGNOS_PY" --verify "$MANIFEST"; then
+      PYTHON_BIN="python3"
+      for candidate in /usr/local/venv/bin/python /usr/local/pyenv/shims/python3 /usr/bin/python3; do
+        if [ -x "$candidate" ]; then
+          PYTHON_BIN="$candidate"
+          break
+        fi
+      done
+      if sudo "$PYTHON_BIN" "$AGNOS_PY" --verify "$MANIFEST"; then
         sudo reboot
       fi
-      while true; do
-        "$DIR/openpilot/common/hardware/comma/updater" "$AGNOS_PY" "$MANIFEST"
-      done
+      if [ -x "$UPDATER" ] && ldd_out="$(ldd "$UPDATER" 2>&1)" && ! printf '%s\n' "$ldd_out" | grep -qE "not found|not a dynamic executable"; then
+        while true; do
+          "$UPDATER" "$AGNOS_PY" "$MANIFEST"
+        done
+      else
+        # Older AGNOS (e.g. stock AGNOS 12.8 on comma 3 with glibc 2.31, or an unmaterialized
+        # LFS pointer before tools/lfs.sh runs on AGNOS 20.8) cannot execute the glibc 2.38
+        # raylib updater binary; fall back to standalone agnos.py --swap which strictly
+        # enforces the tici boot+system-only partition allowlist.
+        echo "Bootstrapping AGNOS via $PYTHON_BIN $AGNOS_PY --swap $MANIFEST"
+        while true; do
+          if sudo "$PYTHON_BIN" "$AGNOS_PY" --swap "$MANIFEST"; then
+            sudo reboot
+          fi
+          sleep 5
+        done
+      fi
     else
       echo "Skipping AGNOS update: manifest $MANIFEST not found"
     fi
@@ -95,6 +117,13 @@ function launch {
 
   # write tmux scrollback to a file
   tmux capture-pane -pq -S-1000 > /tmp/launch_log
+
+  # Ensure Git LFS models are materialized if cloned by an older AGNOS installer
+  if [ -x "$DIR/tools/lfs.sh" ] && [ -f "$DIR/openpilot/selfdrive/modeld/models/driving_supercombo.onnx" ] && \
+     [ "$(wc -c < "$DIR/openpilot/selfdrive/modeld/models/driving_supercombo.onnx")" -lt 1024 ]; then
+    echo "Pulling Git LFS assets via tools/lfs.sh..."
+    "$DIR/tools/lfs.sh" pull
+  fi
 
   # start manager
   cd openpilot/system/manager
