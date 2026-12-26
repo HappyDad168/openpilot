@@ -22,8 +22,8 @@ function agnos_init {
     fi
     if [ -f "$MANIFEST" ]; then
       PYTHON_BIN="python3"
-      for candidate in /usr/local/venv/bin/python /usr/local/pyenv/shims/python3 /usr/bin/python3; do
-        if [ -x "$candidate" ]; then
+      for candidate in /usr/local/venv/bin/python /usr/bin/python3; do
+        if [ -x "$candidate" ] && "$candidate" -c 'import lzma, urllib.request' >/dev/null 2>&1; then
           PYTHON_BIN="$candidate"
           break
         fi
