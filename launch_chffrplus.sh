@@ -121,8 +121,10 @@ function launch {
   # Ensure Git LFS models are materialized if cloned by an older AGNOS installer
   if [ -x "$DIR/tools/lfs.sh" ] && [ -f "$DIR/openpilot/selfdrive/modeld/models/driving_supercombo.onnx" ] && \
      [ "$(wc -c < "$DIR/openpilot/selfdrive/modeld/models/driving_supercombo.onnx")" -lt 1024 ]; then
-    echo "Pulling Git LFS assets via tools/lfs.sh..."
-    "$DIR/tools/lfs.sh" pull
+    echo "Waiting for network and pulling Git LFS assets via tools/lfs.sh..."
+    until "$DIR/tools/lfs.sh" pull; do
+      sleep 2
+    done
   fi
 
   # start manager
