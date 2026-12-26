@@ -37,8 +37,10 @@ This backport is **strictly hardware-enablement only**:
 - **USB `dos` Panda Transport (`pandad`):**
   - Restored `libusb` `PandaUsbHandle` (`panda_comms.cc`, `panda_comms.h`) alongside the untouched SPI transport, skipping SPI probing on `tici` and accepting the legacy `0xbbaa` USB VID.
   - Added a `health_v16_t` telemetry translator in `panda.cc` for unmodified stock `v0.10.0` `dos` firmware, switched `Panda::serial_read()` to control read `0xe0` for `dos`, and tuned `wait_for_panda` USB re-enumeration timing (`pandad.py`).
-- **comma 3 AGNOS OTA Brick-Prevention Guards:**
-  - `openpilot/common/hardware/comma/agnos.py` and `openpilot/system/updated/updated.py` block downloading, flashing, or swapping stock 3X/four AGNOS OTA updates on `tici` (protecting `tici` bootloaders and kernel; can only be overridden explicitly with `ALLOW_TICI_AGNOS_OTA=1`).
+- **Automatic openpilot & `tici`-Safe AGNOS OTA Updates (with Bootloader Brick-Prevention Guard):**
+  - Both openpilot git updates and comma 3 (`tici`) AGNOS OTA updates work automatically via the built-in UI updater (`openpilot/system/updated/updated.py`, `openpilot/common/hardware/comma/agnos.py`, and `launch_chffrplus.sh`).
+  - Added `openpilot/system/hardware/comma/agnos_tici.json`, containing **strictly only `boot` and `system`** A/B partitions (zero bootloader partitions: no `xbl`, `xbl_config`, `abl`, `aop`, or `devcfg`).
+  - On `tici`, `updated.py` and `launch_chffrplus.sh` select `agnos_tici.json` exclusively (skipping AGNOS OTA if `agnos_tici.json` is missing rather than touching stock `agnos.json`), and `agnos.py` enforces a strict partition allowlist (`boot` and `system` with `has_ab: true` only) that rejects any bootloader partition with `RuntimeError` unless explicitly overridden with `ALLOW_TICI_AGNOS_OTA=1`.
 - **UI, Audio, Logging & AGNOS 20.8 `runit`:**
   - Set `tici` default UI refresh rate to **20 Hz** (`openpilot/system/ui/lib/application.py`), restored MAX98089 `soundd` ambient/base volume calibration (`openpilot/selfdrive/ui/soundd.py`), and added `TICI` livestream encoder dimensions (`1152×720` in `openpilot/system/loggerd/loggerd.h`).
   - Guarded the legacy `systemd-cat` `networkd` loop in `launch_chffrplus.sh` on AGNOS 20.8 `runit` where `/etc/service/networkd` manages `networkd`.
@@ -73,3 +75,4 @@ Verified on real comma 3 (`tici`) hardware running AGNOS 20.8 (`nyaasen/agnos-bu
    git clone -b c3-backport --recurse-submodules https://github.com/nyaasen/openpilot.git
    ```
    Submodules `panda`, `msgq_repo`, `rednose_repo`, `teleoprtc_repo`, and `tinygrad_repo` remain pointed at upstream; only `opendbc_repo` points to `../opendbc.git`.
+3. **Automatic Updates:** Once installed on `c3-backport`, both openpilot git updates and `tici`-safe `boot`+`system`-only AGNOS OTAs (`openpilot/system/hardware/comma/agnos_tici.json`) are downloaded and applied automatically through the built-in UI updater, while bootloader partitions remain strictly blocked on `tici`.

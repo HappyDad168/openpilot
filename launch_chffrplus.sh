@@ -16,12 +16,19 @@ function agnos_init {
   if [ "$(< /VERSION)" != "$AGNOS_VERSION" ]; then
     AGNOS_PY="$DIR/openpilot/common/hardware/comma/agnos.py"
     MANIFEST="$DIR/openpilot/system/hardware/comma/agnos.json"
-    if "$AGNOS_PY" --verify "$MANIFEST"; then
-      sudo reboot
+    if grep -q "comma tici" /sys/firmware/devicetree/base/model 2>/dev/null; then
+      MANIFEST="$DIR/openpilot/system/hardware/comma/agnos_tici.json"
     fi
-    while true; do
-      "$DIR/openpilot/common/hardware/comma/updater" "$AGNOS_PY" "$MANIFEST"
-    done
+    if [ -f "$MANIFEST" ]; then
+      if "$AGNOS_PY" --verify "$MANIFEST"; then
+        sudo reboot
+      fi
+      while true; do
+        "$DIR/openpilot/common/hardware/comma/updater" "$AGNOS_PY" "$MANIFEST"
+      done
+    else
+      echo "Skipping AGNOS update: manifest $MANIFEST not found"
+    fi
   fi
 }
 

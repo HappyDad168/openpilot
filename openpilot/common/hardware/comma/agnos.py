@@ -14,6 +14,8 @@ import requests
 SPARSE_CHUNK_FMT = struct.Struct('H2xI4x')
 
 AGNOS_MANIFEST_FILE = "openpilot/system/hardware/comma/agnos.json"
+AGNOS_TICI_MANIFEST_FILE = "openpilot/system/hardware/comma/agnos_tici.json"
+TICI_ALLOWED_PARTITIONS = frozenset({"boot", "system"})
 
 
 class StreamingDecompressor:
@@ -216,14 +218,56 @@ def _is_tici() -> bool:
     return False
 
 
-def swap(manifest_path: str, target_slot_number: int, cloudlog) -> None:
-  if _is_tici() and os.environ.get("ALLOW_TICI_AGNOS_OTA") != "1":
-    msg = "Refusing to flash/swap stock AGNOS OTA on comma 3 (tici); set ALLOW_TICI_AGNOS_OTA=1 to override"
+def _validate_tici_manifest(manifest_path: str, cloudlog=None) -> list[dict]:
+  def _reject(msg: str) -> RuntimeError:
     if cloudlog is not None:
       cloudlog.error(msg)
-    raise RuntimeError(msg)
+    return RuntimeError(msg)
 
-  update = json.load(open(manifest_path))
+  try:
+    with open(manifest_path) as f:
+      update = json.load(f)
+  except (OSError, json.JSONDecodeError) as e:
+    raise _reject(f"Refusing AGNOS OTA on comma 3 (tici): failed to load manifest '{manifest_path}': {e}") from e
+
+  if not isinstance(update, list) or len(update) == 0:
+    raise _reject(f"Refusing AGNOS OTA on comma 3 (tici): manifest '{manifest_path}' must be a non-empty list")
+
+  disallowed = []
+  non_ab = []
+  for idx, partition in enumerate(update):
+    if not isinstance(partition, dict):
+      raise _reject(f"Refusing AGNOS OTA on comma 3 (tici): manifest entry {idx} in '{manifest_path}' is not an object")
+    name = partition.get("name")
+    if not isinstance(name, str) or name not in TICI_ALLOWED_PARTITIONS:
+      disallowed.append(repr(name))
+    if partition.get("has_ab") is not True:
+      non_ab.append(repr(name))
+
+  if disallowed:
+    raise _reject(
+      f"Refusing AGNOS OTA on comma 3 (tici): manifest '{manifest_path}' contains disallowed partitions "
+      f"{', '.join(disallowed)} (allowed: {sorted(TICI_ALLOWED_PARTITIONS)}); set ALLOW_TICI_AGNOS_OTA=1 to override"
+    )
+
+  if non_ab:
+    raise _reject(
+      f"Refusing AGNOS OTA on comma 3 (tici): manifest '{manifest_path}' contains non-A/B partitions "
+      f"{', '.join(non_ab)}; set ALLOW_TICI_AGNOS_OTA=1 to override"
+    )
+
+  return update
+
+
+def _load_manifest(manifest_path: str, cloudlog=None) -> list[dict]:
+  if _is_tici() and os.environ.get("ALLOW_TICI_AGNOS_OTA") != "1":
+    return _validate_tici_manifest(manifest_path, cloudlog)
+  with open(manifest_path) as f:
+    return json.load(f)
+
+
+def swap(manifest_path: str, target_slot_number: int, cloudlog) -> None:
+  update = _load_manifest(manifest_path, cloudlog)
   for partition in update:
     if not partition.get('full_check', False):
       clear_partition_hash(target_slot_number, partition)
@@ -238,13 +282,7 @@ def swap(manifest_path: str, target_slot_number: int, cloudlog) -> None:
 
 
 def flash_agnos_update(manifest_path: str, target_slot_number: int, cloudlog, standalone=False) -> None:
-  if _is_tici() and os.environ.get("ALLOW_TICI_AGNOS_OTA") != "1":
-    msg = "Refusing to flash/swap stock AGNOS OTA on comma 3 (tici); set ALLOW_TICI_AGNOS_OTA=1 to override"
-    if cloudlog is not None:
-      cloudlog.error(msg)
-    raise RuntimeError(msg)
-
-  update = json.load(open(manifest_path))
+  update = _load_manifest(manifest_path, cloudlog)
 
   cloudlog.info(f"Target slot {target_slot_number}")
 
@@ -273,7 +311,7 @@ def flash_agnos_update(manifest_path: str, target_slot_number: int, cloudlog, st
 
 
 def verify_agnos_update(manifest_path: str, target_slot_number: int) -> bool:
-  update = json.load(open(manifest_path))
+  update = _load_manifest(manifest_path)
   return all(verify_partition(target_slot_number, partition) for partition in update)
 
 
@@ -281,16 +319,20 @@ if __name__ == "__main__":
   import argparse
   import logging
 
+  default_manifest = AGNOS_TICI_MANIFEST_FILE if _is_tici() else AGNOS_MANIFEST_FILE
   parser = argparse.ArgumentParser(description="Flash and verify AGNOS update",
                                    formatter_class=argparse.ArgumentDefaultsHelpFormatter)
 
   parser.add_argument("--verify", action="store_true", help="Verify and perform swap if update ready")
   parser.add_argument("--swap", action="store_true", help="Verify and perform swap, downloads if necessary")
-  parser.add_argument("manifest", help="Manifest json")
+  parser.add_argument("manifest", nargs="?", default=default_manifest, help="Manifest json")
   args = parser.parse_args()
 
   logging.basicConfig(level=logging.INFO)
   logger = logging.getLogger("agnos")
+
+  if _is_tici() and os.environ.get("ALLOW_TICI_AGNOS_OTA") != "1":
+    _validate_tici_manifest(args.manifest, logger)
 
   target_slot_number = get_target_slot_number()
   if args.verify:

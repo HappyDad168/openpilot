@@ -1,0 +1,22 @@
+[
+  {
+    "name": "boot",
+    "url": "https://github.com/nyaasen/agnos-builder/releases/download/v20.8-c3/boot-adfd2803ea77f96889847761e6413bcad86056179e9e5d608023dfb011a99b3a.img.xz",
+    "hash": "adfd2803ea77f96889847761e6413bcad86056179e9e5d608023dfb011a99b3a",
+    "hash_raw": "adfd2803ea77f96889847761e6413bcad86056179e9e5d608023dfb011a99b3a",
+    "size": 45062144,
+    "sparse": false,
+    "full_check": true,
+    "has_ab": true
+  },
+  {
+    "name": "system",
+    "url": "https://github.com/nyaasen/agnos-builder/releases/download/v20.8-c3/system-e18f9064d37bafd5a08b19da02a768ddbbb5e5f6d88073ce8d5e696472c391f9.img.xz",
+    "hash": "c208d973cceaaf634181c0f001ea613a750ae99cc16bb6f18df5fcb8356edf05",
+    "hash_raw": "e18f9064d37bafd5a08b19da02a768ddbbb5e5f6d88073ce8d5e696472c391f9",
+    "size": 2147483648,
+    "sparse": true,
+    "full_check": false,
+    "has_ab": true
+  }
+]
