@@ -69,8 +69,14 @@ Verified on real comma 3 (`tici`) hardware running AGNOS 20.8 (`nyaasen/agnos-bu
 
 ## Requirements & Setup
 
-1. **Install AGNOS 20.8 for comma 3 (`tici`) first** from [`nyaasen/agnos-builder` (`c3-backport`)](https://github.com/nyaasen/agnos-builder/tree/c3-backport). Follow its bootloader warning strictly: **NEVER flash 3X/four bootloaders (`xbl`, `xbl_config`, `abl`, `aop`, `devcfg`) onto a comma 3** — flash only `boot` and `system` to the inactive A/B slot.
-2. **Clone this branch with submodules and Git LFS:**
+1. **Install AGNOS 20.8 for comma 3 (`tici`) first** from [`nyaasen/agnos-builder` (`c3-backport`)](https://github.com/nyaasen/agnos-builder/tree/c3-backport) (prebuilt release [`v20.8-c3`](https://github.com/nyaasen/agnos-builder/releases/tag/v20.8-c3)). Follow its bootloader warning strictly: **NEVER flash 3X/four bootloaders (`xbl`, `xbl_config`, `abl`, `aop`, `devcfg`) onto a comma 3** — flash only `boot` and `system` to the inactive A/B slot.
+2. **Install via Custom Software URL** (once booted into AGNOS 20.8 setup):
+   ```text
+   https://github.com/nyaasen/openpilot/releases/latest/download/installer
+   ```
+   *(Note: do **not** use `installer.comma.ai/nyaasen/c3-backport` on AGNOS 20.8 — comma's installer generator serves an upstream binary whose `HardwareComma::get_device_type()` only includes `tizi`/`mici` and aborts on `tici`. The `installer` asset on this repo's GitHub Release is built from this branch with `tici` support enabled.)*
+
+   **Or clone manually with submodules and Git LFS:**
    ```sh
    git clone -b c3-backport --recurse-submodules https://github.com/nyaasen/openpilot.git
    ```
