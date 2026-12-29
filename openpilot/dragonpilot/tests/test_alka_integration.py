@@ -64,6 +64,7 @@ class TestAlkaIntegration(OpenpilotTestCase):
     self.pm = messaging.PubMaster(['carState', 'modelV2', 'vehicleParameters', 'driverMonitoringState', 'pandaStateExt', 'carOutput',
                                    'longitudinalPlan', 'pandaStates'])
     self.frame = 0
+    self.set_button = False
     self.CC = structs.CarControl().as_reader()
     self.torque, self.tx_blocked, self.alka = [], 0, []
 
@@ -76,7 +77,8 @@ class TestAlkaIntegration(OpenpilotTestCase):
   def _can(self, v_kph, tsk, brake, driver_torque):
     values = {
       "ESP_19": {f"ESP_{w}_Radgeschw_02": v_kph for w in ("HL", "HR", "VL", "VR")}, "TSK_06": {"TSK_Status": tsk}, "Motor_14": {"MO_Fahrer_bremst": brake},
-      "Gateway_73": {"GE_Fahrstufe": 8}, "Airbag_02": {"AB_Gurtschloss_FA": 3}, "Kombi_01": {"KBI_angez_Geschw": v_kph},
+      "Gateway_73": {"GE_Fahrstufe": 8}, "GRA_ACC_01": {"GRA_Hauptschalter": 1, "GRA_Tip_Setzen": self.set_button},
+      "Airbag_02": {"AB_Gurtschloss_FA": 3}, "Kombi_01": {"KBI_angez_Geschw": v_kph},
       "LH_EPS_03": {"EPS_HCA_Status": 3, "EPS_Lenkmoment": abs(driver_torque), "EPS_VZ_Lenkmoment": driver_torque < 0},
     }
     msgs = [self.packer.make_can_msg(m, 0, values.get(m, {}) | {"COUNTER": self.frame % 16}) for m in PT_MSGS]
@@ -122,10 +124,9 @@ class TestAlkaIntegration(OpenpilotTestCase):
       torque = None
       for addr, dat, bus in sendcan:
         ok = self.safety.safety_tx_hook(libsafety_py.make_CANPacket(addr, bus, dat))
+        self.tx_blocked += int(not ok)  # any message, not only steering
         if addr == HCA_01:
           torque = (dat[2] | (dat[3] & 0x1) << 8) if len(dat) >= 4 else 0
-          if not ok:
-            self.tx_blocked += 1
       if torque is not None:
         self.torque.append(torque)
       self.lat_active, self.enabled = CC.latActive, CC.enabled
@@ -161,6 +162,18 @@ class TestAlkaIntegration(OpenpilotTestCase):
   def test_with_alpha_long(self):
     self._start(alpha_long=True)
     self._step(300)
+    assert self.lat_active and not self.enabled and self.tx_blocked == 0
+    # the panda allows engaging when the SET button is released
+    self.set_button = True
+    self._step(10)
+    self.set_button = False
+    self._step(5)
+    assert self.safety.get_controls_allowed()
+    self.events = [EventName.buttonEnable]
+    self._step(1)
+    self.events = []
+    self._step(200)
+    assert self.enabled
     assert self.lat_active and max(self.torque) > 20 and self.tx_blocked == 0
 
   def test_standstill(self):

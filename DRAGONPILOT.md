@@ -16,19 +16,20 @@ git push --no-verify https://github.com/你的帳號/openpilot.git dp-1.0.1-c3
 
 `--no-verify` 會略過上傳模型的步驟。模型由裝置第一次開機時自動下載。
 
-## 2. 裝到 C3
+## 2. 裝到 C3（僅限官方原廠 comma 3）
 
-先備份：記下目前使用的 DP 網址，要保留的錄影先抓出來。
+DP 0.11.1 使用 AGNOS 18.4，**不能直接安裝**這一版，在 C3 上解除安裝也不會改變系統版本。要先刷回原廠 12.8。副廠機不適用。
 
-- **目前是 AGNOS 12.8（DP 0.11.1 使用的系統）**：在 C3 解除安裝現有軟體後，於 Custom Software 輸入
-  `https://installer.comma.ai/你的帳號/dp-1.0.1-c3`。裝置會先把系統升級到 AGNOS 20.8（只寫入 boot 和 system），重開機後下載模型並編譯，第一次會花較久。
-- **已經是 AGNOS 20.8**：上面的安裝網址不能用，改用 SSH：
+1. **備份**：抄下 DP 的安裝網址，複製要保留的錄影。刷機會清空 C3。
+2. **刷回原廠 AGNOS 12.8**：用電腦的 Chrome 開 https://flash.comma.ai ，選 comma three / 3X。
+   - Windows 先照頁面指示用 Zadig 安裝驅動。
+   - 拔掉所有線，等背後的燈完全熄滅，先把 port 1 接電腦，再把 port 2 接電腦或充電器。
+   - 螢幕全黑是正常的，完成前不要拔線。
+3. **安裝**：開機後連 Wi-Fi，選 Custom Software，輸入
+   `https://installer.comma.ai/HappyDad168/dp-1.0.1-c3`
+4. 裝置會升級到 AGNOS 20.8（只寫入 boot 和 system）、重開機、下載模型並編譯。全程保持供電和網路。
 
-```sh
-cd /data && mv openpilot openpilot.old
-git clone --recurse-submodules -b dp-1.0.1-c3 https://github.com/你的帳號/openpilot.git
-sudo reboot
-```
+退回 DP：重做第 2 步，再用 DP 的安裝網址安裝。
 
 **絕對不要**把 C3X 或 comma four 的 bootloader（xbl、xbl_config、abl、aop、devcfg）刷進 C3。
 
