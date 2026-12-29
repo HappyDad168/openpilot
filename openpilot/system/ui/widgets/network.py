@@ -109,6 +109,9 @@ class AdvancedNetworkSettings(Widget):
     self._keyboard = Keyboard(max_text_size=MAX_PASSWORD_LENGTH, min_text_size=MIN_PASSWORD_LENGTH, show_password_toggle=True)
 
     # Tethering
+    self._dp_restore_tethering = self._params.get_bool("dp_dev_tethering")
+    if self._dp_restore_tethering:
+      gui_app.add_nav_stack_tick(self._update_state)  # networkd is only followed while this page is open
     self._tethering_action = ToggleAction(initial_state=False)
     tethering_btn = ListItem(lambda: tr("Enable Tethering"), action_item=self._tethering_action, callback=self._toggle_tethering)
 
@@ -151,6 +154,14 @@ class AdvancedNetworkSettings(Widget):
     self._scroller = Scroller(items, line_separator=True, spacing=0)
 
   def _on_network_updated(self, networks: list[Network]):
+    # dp: bring the hotspot back after a reboot. networkd answers by now, requests from before that are lost
+    if self._dp_restore_tethering:
+      self._dp_restore_tethering = False
+      gui_app.remove_nav_stack_tick(self._update_state)
+      if not self._wifi_manager.is_tethering_active():
+        self._wifi_manager.set_tethering_active(True)
+        return
+
     self._tethering_action.set_enabled(True)
     self._tethering_action.set_state(self._wifi_manager.is_tethering_active())
     self._tethering_password_action.set_enabled(True)
@@ -165,6 +176,8 @@ class AdvancedNetworkSettings(Widget):
 
   def _toggle_tethering(self):
     checked = self._tethering_action.get_state()
+    self._dp_restore_tethering = False
+    self._params.put_bool("dp_dev_tethering", checked)
     self._tethering_action.set_enabled(False)
     if checked:
       self._wifi_metered_action.set_enabled(False)

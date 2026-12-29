@@ -3,6 +3,8 @@ import numpy as np
 import raylib_nb as rl
 from dataclasses import dataclass, field
 from openpilot.selfdrive.locationd.calibrationd import HEIGHT_INIT
+from openpilot.dragonpilot.onroad_info import LEAD_INFO, RADAR_POINTS, lead_info_text, radar_point_text
+from openpilot.dragonpilot.onroad_ui import RainbowPath, draw_centered_text
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.polygon import draw_polygon, Gradient
 from openpilot.system.ui.widgets import Widget
@@ -30,6 +32,7 @@ class LeadVehicle:
   glow: list[tuple[float, float]] = field(default_factory=list)
   chevron: list[tuple[float, float]] = field(default_factory=list)
   fill_alpha: int = 0
+  text: list[str] = field(default_factory=list)  # dp
 
 
 class ModelRenderer(Widget):
@@ -42,6 +45,7 @@ class ModelRenderer(Widget):
     self._road_edge_stds = np.zeros(2, dtype=np.float32)
     self._lead_vehicles = [LeadVehicle(), LeadVehicle()]
     self._path_offset_z = HEIGHT_INIT[0]
+    self._rainbow = RainbowPath()
 
     # Initialize ModelPoints objects
     self._path = ModelPoints()
@@ -87,7 +91,7 @@ class ModelRenderer(Widget):
     model = sm['modelV2']
     radar_state = sm['radarState'] if sm.valid['radarState'] else None
     lead_one = radar_state.leadOne if radar_state else None
-    render_lead_indicator = ui_state.has_longitudinal_control and radar_state is not None
+    render_lead_indicator = (ui_state.has_longitudinal_control or ui_state.dp_ui_lead in LEAD_INFO) and radar_state is not None
 
     # Update model data when needed
     model_updated = sm.updated['modelV2']
@@ -103,6 +107,9 @@ class ModelRenderer(Widget):
       if render_lead_indicator:
         self._update_leads(radar_state, path_x_array)
       self._transform_dirty = False
+
+    if ui_state.dp_ui_lead in RADAR_POINTS and sm.valid['radarTracks']:
+      self._draw_radar_points(sm['radarTracks'].points)
 
     # Draw elements
     self._draw_lane_lines()
@@ -140,6 +147,9 @@ class ModelRenderer(Widget):
         point = self._map_to_screen(d_rel, -y_rel, z + self._path_offset_z)
         if point:
           self._lead_vehicles[i] = self._update_lead_vehicle(d_rel, v_rel, point, self._rect)
+          # the second lead is often the same car
+          if ui_state.dp_ui_lead in LEAD_INFO and (i == 0 or abs(d_rel - leads[0].dRel) > 3.):
+            self._lead_vehicles[i].text = lead_info_text(d_rel, v_rel, ui_state.sm['carState'].vEgo, ui_state.is_metric)
 
   def _update_model(self, lead, path_x_array):
     """Update model visualization data based on model message"""
@@ -259,7 +269,9 @@ class ModelRenderer(Widget):
     if not self._path.projected_points.size:
       return
 
-    if not ui_state.has_longitudinal_control:
+    if ui_state.dp_ui_rainbow:
+      draw_polygon(self._rect, self._path.projected_points, gradient=self._rainbow.update(ui_state.sm['carState'].vEgo))
+    elif not ui_state.has_longitudinal_control:
       draw_polygon(self._rect, self._path.projected_points, gradient=STOCK_PATH_GRADIENT)
     elif len(self._path_gradient.colors) > 1:
       draw_polygon(self._rect, self._path.projected_points, gradient=self._path_gradient)
@@ -274,6 +286,19 @@ class ModelRenderer(Widget):
 
       rl.draw_triangle_fan(lead.glow, len(lead.glow), rl.Color(218, 202, 37, 255))
       rl.draw_triangle_fan(lead.chevron, len(lead.chevron), rl.Color(201, 34, 49, lead.fill_alpha))
+      for i, line in enumerate(lead.text):
+        draw_centered_text(line, lead.chevron[1][0], lead.chevron[0][1] + 10 + i * 50)
+
+  def _draw_radar_points(self, points):
+    path = self._path.raw_points
+    radar_state = ui_state.sm['radarState']
+    lead_tracks = [ld.radarTrackId for ld in (radar_state.leadOne, radar_state.leadTwo) if ld.present]
+    for pt in points:
+      z = path[self._get_path_length_idx(path[:, 0], pt.dRel), 2] if path.size else 0.
+      if (pos := self._map_to_screen(pt.dRel, -pt.yRel, z + self._path_offset_z)) is not None:
+        rl.draw_circle(int(pos[0]), int(pos[1]), 10, rl.Color(255, 0, 0, 200))
+        if ui_state.dp_ui_lead not in LEAD_INFO or pt.trackId not in lead_tracks:  # that text is already there
+          draw_centered_text(radar_point_text(pt, ui_state.is_metric), pos[0], pos[1] + 15)
 
   @staticmethod
   def _get_path_length_idx(pos_x_array: np.ndarray, path_distance: float) -> int:

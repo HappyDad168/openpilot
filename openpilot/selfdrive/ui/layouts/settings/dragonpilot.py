@@ -3,14 +3,14 @@ import raylib_nb as rl
 from collections.abc import Callable
 
 from openpilot.common.params import Params
-from openpilot.dragonpilot.helpers import LAT_OFFSET_MAX_CM, has_bsm
+from openpilot.dragonpilot.settings import SETTINGS, Context, Option
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import FontWeight, TextAlignment, TextAlignmentVertical
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.button import Button, ButtonStyle
 from openpilot.system.ui.widgets.label import gui_label
-from openpilot.system.ui.widgets.list_view import BUTTON_HEIGHT, ITEM_TEXT_FONT_SIZE, ITEM_TEXT_VALUE_COLOR, ItemAction, ListItem, toggle_item
+from openpilot.system.ui.widgets.list_view import BUTTON_HEIGHT, ITEM_TEXT_FONT_SIZE, ITEM_TEXT_VALUE_COLOR, ItemAction, ListItem, ToggleAction
 from openpilot.system.ui.widgets.scroller_tici import Scroller
 
 SPIN_WIDTH = 560
@@ -19,7 +19,7 @@ SPIN_BUTTON_WIDTH = 110
 
 class SpinAction(ItemAction):
   """- value + control backed by a list of values and a param"""
-  def __init__(self, param: str, values: list, text: Callable, enabled: bool | Callable[[], bool] = True):
+  def __init__(self, param: str, values: tuple, text: Callable, enabled: bool | Callable[[], bool] = True):
     super().__init__(width=SPIN_WIDTH, enabled=enabled)
     self._params = Params()
     self._param = param
@@ -59,63 +59,56 @@ class SpinAction(ItemAction):
     return False
 
 
-def car_has_bsm() -> bool:
-  return ui_state.CP is not None and has_bsm(ui_state.CP)
+def option_context() -> Context:
+  return Context(ui_state.CP, ui_state.has_longitudinal_control, ui_state.is_metric)
 
 
-def lane_position_text(cm: int) -> str:
-  if cm == 0:
-    return tr("Center")
-  return (tr("Left {} cm") if cm > 0 else tr("Right {} cm")).format(abs(cm))
+class SectionHeader(Widget):
+  def __init__(self, title: str):
+    super().__init__()
+    self._title = title
+    self.set_rect(rl.Rectangle(0, 0, 0, 120))
+
+  def set_parent_rect(self, parent_rect: rl.Rectangle):
+    super().set_parent_rect(parent_rect)
+    self._rect.width = parent_rect.width
+
+  def _render(self, rect: rl.Rectangle):
+    gui_label(rl.Rectangle(rect.x + 20, rect.y, rect.width - 20, rect.height), tr(self._title), font_size=60, font_weight=FontWeight.BOLD,
+              alignment_vertical=TextAlignmentVertical.BOTTOM)
 
 
 class DragonpilotLayout(Widget):
   def __init__(self):
     super().__init__()
     self._params = Params()
+    self._actions: list[tuple[Option, SpinAction | ToggleAction]] = []
+    items: list[Widget] = []
+    for section in SETTINGS:
+      items.append(SectionHeader(section.title))
+      items += [self._create_item(option) for option in section.options]
+    self._scroller = Scroller(items, line_separator=True, spacing=0)
 
-    self._lca_speed = SpinAction("dp_lat_lca_speed", list(range(0, 65, 5)),
-                                 lambda v: tr("Off") if v == 0 else f"{round(v * 1.609344)} km/h" if ui_state.is_metric else f"{v} mph",
-                                 enabled=ui_state.is_offroad)
-    self._lca_auto = SpinAction("dp_lat_lca_auto_sec", [i / 2 for i in range(11)],
-                                lambda v: tr("Off") if v == 0 or not car_has_bsm() else tr("{} sec").format(v),
-                                enabled=lambda: ui_state.is_offroad() and self._lca_speed.value > 0 and car_has_bsm())
-    self._lat_offset = SpinAction("dp_lat_offset_cm", list(range(-LAT_OFFSET_MAX_CM, LAT_OFFSET_MAX_CM + 1)), lane_position_text,
-                                  enabled=ui_state.is_offroad)
-    self._display_mode = SpinAction("dp_ui_display_mode", list(range(5)), lambda v: ("Std.", "MAIN+", "OP+", "MAIN-", "OP-")[v])
-    self._auto_shutdown = SpinAction("dp_dev_auto_shutdown_in", list(range(-5, 305, 5)),
-                                     lambda v: tr("Off") if v < 0 else tr("Now") if v == 0 else tr("{} min").format(v))
-    self._spins = (self._lca_speed, self._lca_auto, self._lat_offset, self._display_mode, self._auto_shutdown)
+  def _create_item(self, option: Option) -> ListItem:
+    def enabled() -> bool:
+      return (not option.offroad_only or ui_state.is_offroad()) and option.available(option_context())
 
-    self._road_edge = toggle_item(
-      lambda: tr("Road Edge Detection"),
-      description=lambda: tr("Block lane changes toward a detected road edge. The blind spot alert is shown when this happens."),
-      initial_state=self._params.get_bool("dp_lat_road_edge_detection"),
-      callback=lambda state: self._params.put_bool("dp_lat_road_edge_detection", state),
-      enabled=ui_state.is_offroad,
-    )
-
-    self._scroller = Scroller([
-      ListItem(title=lambda: tr("Lane Change Minimum Speed"), action_item=self._lca_speed,
-               description=lambda: tr("Off disables assisted lane changes.")),
-      ListItem(title=lambda: tr("Auto Lane Change Delay"), action_item=self._lca_auto,
-               description=lambda: tr("Change lanes without a steering nudge once the blind spot has been clear for this long. " +
-                                      "Works once per turn signal, and only on cars with blind spot monitoring. Always check your surroundings.")),
-      self._road_edge,
-      ListItem(title=lambda: tr("Lane Position Offset"), action_item=self._lat_offset,
-               description=lambda: tr("Shift where the car drives within the lane. Start with 5 cm or less.")),
-      ListItem(title=lambda: tr("Display Mode"), action_item=self._display_mode,
-               description=lambda: tr("Std.: always on. MAIN+: on with ACC main. OP+: on when engaged. MAIN-: off with ACC main. OP-: off when engaged. " +
-                                      "Warnings always turn the display on.")),
-      ListItem(title=lambda: tr("Auto Shutdown"), action_item=self._auto_shutdown,
-               description=lambda: tr("Shut down this long after the car is turned off.")),
-    ], line_separator=True, spacing=0)
+    action: SpinAction | ToggleAction
+    if option.values is None:
+      action = ToggleAction(initial_state=self._params.get_bool(option.key), enabled=enabled, callback=lambda state: self._params.put_bool(option.key, state))
+    else:
+      action = SpinAction(option.key, option.values, lambda v: option.text(v, option_context()), enabled=enabled)
+    self._actions.append((option, action))
+    return ListItem(title=lambda: tr(option.title), description=lambda: tr(option.description), action_item=action)
 
   def show_event(self):
     super().show_event()
     self._scroller.show_event()
-    for spin in self._spins:
-      spin.refresh()
+    for option, action in self._actions:  # Dashy may have changed them
+      if isinstance(action, SpinAction):
+        action.refresh()
+      else:
+        action.set_state(self._params.get_bool(option.key))
 
   def _render(self, rect):
     self._scroller.render(rect)

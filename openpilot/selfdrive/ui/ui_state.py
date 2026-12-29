@@ -58,6 +58,7 @@ class UIState:
         "onroadEvents",
         "extrinsicsCalibration",
         "radarState",
+        "radarTracks",
         "deviceState",
         "pandaStates",
         "carParams",
@@ -119,6 +120,11 @@ class UIState:
     self.CP: car.CarParams | None = None
     self.light_sensor: float = -1.0
     self.dp_ui_display_mode: int = self.params.get("dp_ui_display_mode", return_default=True)
+    self.dp_ui_hide_hud_speed: float = 0.  # m/s, 0 is off
+    self.dp_ui_lead: int = 0  # 0: off, 1: lead, 2: radar, 3: both
+    self.dp_ui_rainbow: bool = False
+    self.dp_dev_dashy: bool = False
+    self.dp_dev_disable_connect: bool = False
 
     self._params_thread: threading.Thread | None = None
 
@@ -271,6 +277,11 @@ class UIState:
     self.initial_cruise_speed = self.params.get("InitialCruiseSpeedKph", return_default=True)
     self.always_on_dm = self.params.get_bool("AlwaysOnDM")
     self.dp_ui_display_mode = self.params.get("dp_ui_display_mode", return_default=True)
+    self.dp_ui_hide_hud_speed = self.params.get("dp_ui_hide_hud_speed_kph", return_default=True) / 3.6
+    self.dp_ui_lead = self.params.get("dp_ui_lead", return_default=True)
+    self.dp_ui_rainbow = self.params.get_bool("dp_ui_rainbow")
+    self.dp_dev_dashy = self.params.get_bool("dp_dev_dashy")
+    self.dp_dev_disable_connect = self.params.get_bool("dp_dev_disable_connect")
     self.personality_param = self.params.get("LongitudinalPersonality", return_default=True)
     self.navigation_enabled = self.params.get_bool("NavigationEnabled")
     self.nav_destination_set = self.params.get("NavDestination") is not None

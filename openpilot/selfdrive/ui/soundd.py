@@ -9,6 +9,7 @@ from openpilot.common.basedir import BASEDIR
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.realtime import Ratekeeper
 from openpilot.common.utils import retry
+from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 
 from openpilot.system import micd
@@ -76,6 +77,7 @@ def check_selfdrive_timeout_alert(sm):
 class Soundd:
   def __init__(self):
     self.load_sounds()
+    self.dp_alert_mode = Params().get("dp_dev_audible_alert_mode", return_default=True)
 
     self.current_alert = AudibleAlert.none
     self.current_sound = AudibleAlert.none
@@ -130,7 +132,11 @@ class Soundd:
           self.pending_stop = False
           break
 
-    return ret * self.current_volume
+    return ret * (0. if self.muted() else self.current_volume)
+
+  def muted(self) -> bool:
+    """dragonpilot alert mode. 0: stock, 1: no engage and disengage sounds, 2: no sounds"""
+    return self.dp_alert_mode == 2 or (self.dp_alert_mode == 1 and self.current_alert in (AudibleAlert.engage, AudibleAlert.disengage))
 
   def callback(self, data_out: np.ndarray, frames: int, time, status) -> None:
     if status:

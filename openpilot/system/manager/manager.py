@@ -121,6 +121,7 @@ def manager_thread() -> None:
   ensure_running(managed_processes.values(), False, params=params, CP=sm['carParams'], not_run=ignore)
 
   started_prev = False
+  recording_start = 0.
   ignition_prev = False
 
   while True:
@@ -130,6 +131,7 @@ def manager_thread() -> None:
 
     if started and not started_prev:
       params.clear_all(ParamKeyFlag.CLEAR_ON_ONROAD_TRANSITION)
+      recording_start = time.monotonic() + params.get("dp_dev_delay_loggerd", return_default=True)
     elif not started and started_prev:
       params.clear_all(ParamKeyFlag.CLEAR_ON_OFFROAD_TRANSITION)
 
@@ -144,7 +146,9 @@ def manager_thread() -> None:
     started_prev = started
     ignition_prev = ignition
 
-    ensure_running(managed_processes.values(), started, params=params, CP=sm['carParams'], not_run=ignore)
+    # dp: leave the start of the drive out of the recording
+    delayed = ["loggerd", "encoderd"] if started and time.monotonic() < recording_start else []
+    ensure_running(managed_processes.values(), started, params=params, CP=sm['carParams'], not_run=ignore + delayed)
 
     running = ' '.join("{}{}\u001b[0m".format("\u001b[32m" if p.proc.is_alive() else "\u001b[31m", p.name)
                        for p in managed_processes.values() if p.proc)

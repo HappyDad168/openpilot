@@ -798,79 +798,206 @@ msgstr[1] "{} 分鐘前"
 msgid "✓ SUBSCRIBED"
 msgstr "✓ 已訂閱"
 
-#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+#: openpilot/dragonpilot/settings.py
 msgid "Lane Change Minimum Speed"
 msgstr "輔助變換車道最低車速"
 
-#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+#: openpilot/dragonpilot/settings.py
 msgid "Off disables assisted lane changes."
 msgstr "設為關閉即停用輔助變換車道。"
 
-#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+#: openpilot/dragonpilot/settings.py
 msgid "Auto Lane Change Delay"
 msgstr "自動變換車道延遲"
 
-#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+#: openpilot/dragonpilot/settings.py
 msgid "Change lanes without a steering nudge once the blind spot has been clear for this long. Works once per turn signal, and only on cars with blind spot monitoring. Always check your surroundings."
 msgstr "打方向燈後，盲點持續淨空達設定秒數即自動變換車道，不需輕推方向盤。每次打燈只會變換一次，且僅限配備盲點偵測的車輛。請務必自行確認周遭路況。"
 
-#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+#: openpilot/dragonpilot/settings.py
 msgid "Road Edge Detection"
 msgstr "路緣偵測"
 
-#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+#: openpilot/dragonpilot/settings.py
 msgid "Block lane changes toward a detected road edge. The blind spot alert is shown when this happens."
 msgstr "偵測到路緣時，禁止往該側變換車道。此時畫面會顯示盲點警示。"
 
-#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+#: openpilot/dragonpilot/settings.py
 msgid "Lane Position Offset"
 msgstr "車道位置偏移"
 
-#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+#: openpilot/dragonpilot/settings.py
 msgid "Shift where the car drives within the lane. Start with 5 cm or less."
 msgstr "微調車輛在車道內的左右位置。建議先從 5 公分以內開始。"
 
-#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+#: openpilot/dragonpilot/settings.py
 msgid "Display Mode"
 msgstr "螢幕顯示模式"
 
-#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+#: openpilot/dragonpilot/settings.py
 msgid "Std.: always on. MAIN+: on with ACC main. OP+: on when engaged. MAIN-: off with ACC main. OP-: off when engaged. Warnings always turn the display on."
 msgstr "Std.：恆亮。MAIN+：ACC 主開關開啟時亮。OP+：openpilot 啟用時亮。MAIN-：ACC 主開關開啟時關閉。OP-：openpilot 啟用時關閉。出現警告時一律亮起。"
 
-#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+#: openpilot/dragonpilot/settings.py
 msgid "Auto Shutdown"
 msgstr "自動關機"
 
-#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+#: openpilot/dragonpilot/settings.py
 msgid "Shut down this long after the car is turned off."
 msgstr "熄火後經過設定時間即關機。"
 
-#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+#: openpilot/dragonpilot/settings.py
 msgid "Center"
 msgstr "置中"
 
-#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+#: openpilot/dragonpilot/settings.py
 msgid "Left {} cm"
 msgstr "左 {} 公分"
 
-#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+#: openpilot/dragonpilot/settings.py
 msgid "Right {} cm"
 msgstr "右 {} 公分"
 
-#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+#: openpilot/dragonpilot/settings.py
 msgid "{} sec"
 msgstr "{} 秒"
 
-#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+#: openpilot/dragonpilot/settings.py
 msgid "{} min"
 msgstr "{} 分"
 
-#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+#: openpilot/dragonpilot/settings.py
 msgid "Off"
 msgstr "關閉"
 
-#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+#: openpilot/dragonpilot/settings.py
 msgid "Now"
 msgstr "立即"
 
+#: openpilot/dragonpilot/settings.py
+msgid "Lateral"
+msgstr "橫向控制"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Always-On Lane Keeping (ALKA)"
+msgstr "全時車道維持（ALKA）"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Keep steering while ACC main is on, even when cruise is not engaged, and while braking. Turn it off with the ACC main switch. Driver monitoring still applies."
+msgstr "ACC 主開關開啟時持續控制方向盤，未啟用巡航或踩煞車時也一樣。要停用請關閉 ACC 主開關。駕駛監控仍會運作。"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Avoid EPS Lockout"
+msgstr "避免 EPS 鎖定"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Lower the maximum steering torque slightly below 14 km/h, for cars whose power steering faults at low speed."
+msgstr "時速低於 14 公里時略為降低最大轉向扭力，適用於低速時電子轉向會報錯的車輛。"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Longitudinal"
+msgstr "縱向控制"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Adaptive Coasting Mode (ACM)"
+msgstr "自適應滑行（ACM）"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Coast instead of braking when slightly above the set speed with no car close ahead. Braking for cars, curves and stops is not affected."
+msgstr "車速略高於設定速度且前方近處無車時，以滑行取代煞車。遇前車、彎道及停車時的煞車不受影響。"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Adaptive Personality Mode (APM)"
+msgstr "自動切換駕駛風格（APM）"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Follow with the aggressive personality below 60 km/h, and go back to your personality above 70 km/h."
+msgstr "時速低於 60 公里時以積極風格跟車，高於 70 公里時恢復您設定的風格。"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Use External Radar"
+msgstr "使用外接雷達"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Only for cars with the add-on radar wired to the harness. Vision is used while the radar sends nothing."
+msgstr "僅限已在線束上加裝外接雷達的車輛。雷達沒有訊號時會改用視覺。"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Display"
+msgstr "顯示"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Hide HUD Above"
+msgstr "超過此車速隱藏 HUD"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Hide the speed, set speed and driver monitoring icons above this speed. Alerts are always shown."
+msgstr "超過此車速時隱藏車速、設定速度及駕駛監控圖示。警示一律會顯示。"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Lead Car Info"
+msgstr "前車資訊"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Show the speed, distance and time gap of the car ahead, the raw radar points, or both."
+msgstr "顯示前車的車速、距離與跟車秒數，或雷達原始偵測點，或兩者皆顯示。"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Lead"
+msgstr "前車"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Radar"
+msgstr "雷達"
+
+#: openpilot/dragonpilot/settings.py
+msgid "All"
+msgstr "全部"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Rainbow Path"
+msgstr "彩虹路徑"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Draw the driving path as a moving rainbow."
+msgstr "以流動的彩虹顯示行駛路徑。"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Audible Alerts"
+msgstr "提示音"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Std.: all sounds. Warning: no engage and disengage sounds. Off: no sound at all, not even when you must take over immediately. Watch the display."
+msgstr "標準：所有音效。僅警告：不播放啟用與解除音效。關閉：完全沒有聲音，連必須立即接管時也不會響，請隨時留意螢幕。"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Std."
+msgstr "標準"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Warning"
+msgstr "僅警告"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Delay Recording"
+msgstr "延遲錄影"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Start recording this long after the drive starts, so where you leave from is not recorded."
+msgstr "開車後經過這段時間才開始錄影，避免錄到出發地點。"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Disable comma connect"
+msgstr "停用 comma connect"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Stop uploads and remote access through comma. Takes full effect after a reboot."
+msgstr "停止透過 comma 上傳資料與遠端存取。重新開機後完全生效。"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Dashy"
+msgstr "Dashy"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Web page with a drive view, these settings and your recordings, at port 5088 of the device. There is no password: anyone on the same network can open it."
+msgstr "可用瀏覽器查看行車畫面、調整這些設定及瀏覽錄影，位於裝置的 5088 連接埠。此頁沒有密碼，同一個網路上的任何人都能開啟。"

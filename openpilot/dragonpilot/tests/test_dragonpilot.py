@@ -138,6 +138,6 @@ class TestTranslations(OpenpilotTestCase):
   def test_settings_have_zh_cht(self):
     _, entries = parse_po(Path(str(TRANSLATIONS_DIR)) / "app_zh-CHT.po")
     translated = {e.msgid for e in entries if e.msgstr}
-    source = Path(BASEDIR) / "openpilot/selfdrive/ui/layouts/settings/dragonpilot.py"
+    source = Path(BASEDIR) / "openpilot/dragonpilot/settings.py"
     used = {e.msgid for e in extract_strings([str(source.relative_to(BASEDIR))], BASEDIR)}
     assert used and not used - translated
