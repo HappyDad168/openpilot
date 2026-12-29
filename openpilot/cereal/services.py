@@ -98,6 +98,7 @@ _services: dict[str, tuple] = {
   "modelExt": (True, 20.),
   "selfdriveStateExt": (True, 100., 10),
   "pandaStateExt": (True, 10., 1),
+  "vehicleInfoExt": (True, 2., 1),
 }
 SERVICE_LIST = {name: Service(*vals) for
                 idx, (name, vals) in enumerate(_services.items())}

@@ -49,6 +49,7 @@ MonitoringPolicy = log.DriverMonitoringState.MonitoringPolicy
 GearShifter = car.CarState.GearShifter
 ALKA_GEARS = (GearShifter.drive, GearShifter.sport, GearShifter.low, GearShifter.eco, GearShifter.manumatic)
 
+OPTIONAL_PROCS = {"dashy", "vehicle_info"}  # dp: driving doesn't need these
 IGNORED_SAFETY_MODES = (SafetyModel.silent, SafetyModel.noOutput)
 
 
@@ -369,7 +370,7 @@ class SelfdriveD:
     if self.big_model_active and big_failed:
       self.events.add(EventName.bigModelFailed)
 
-    not_running = {p.name for p in self.sm['managerState'].processes if not p.running and p.shouldBeRunning}
+    not_running = {p.name for p in self.sm['managerState'].processes if not p.running and p.shouldBeRunning} - OPTIONAL_PROCS
     if self.sm.recv_frame['managerState'] and len(not_running):
       if not_running != self.not_running_prev:
         cloudlog.event("process_not_running", not_running=not_running, error=True)

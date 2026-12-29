@@ -70,6 +70,9 @@ def comma_connect(started: bool, params: Params, CP: car.CarParams) -> bool:
 def dashy(started: bool, params: Params, CP: car.CarParams) -> bool:
   return params.get_bool("dp_dev_dashy")
 
+def vehicle_info(started: bool, params: Params, CP: car.CarParams) -> bool:
+  return started and params.get("dp_ui_vehicle_info", return_default=True) > 0
+
 def or_(*fns):
   return lambda *args: operator.or_(*(fn(*args) for fn in fns))
 
@@ -124,6 +127,7 @@ procs = [
   PythonProcess("updated", "openpilot.system.updated.updated", only_offroad, enabled=not PC),
   PythonProcess("uploader", "openpilot.system.loggerd.uploader", comma_connect),
   PythonProcess("dashy", "openpilot.dragonpilot.dashy.server", dashy),
+  PythonProcess("vehicle_info", "openpilot.dragonpilot.vehicle_info", vehicle_info),
 
   # debug procs
   PythonProcess("webrtcd", "openpilot.system.webrtc.webrtcd", or_(livestream, notcar)),

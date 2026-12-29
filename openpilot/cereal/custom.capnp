@@ -24,7 +24,17 @@ struct ModelExt @0xf35cc4560bbf6ec2 {
   rightEdgeDetected @1 :Bool;
 }
 
-struct CustomReserved3 @0xda96579883444c35 {
+struct VehicleInfoExt @0xda96579883444c35 {
+  # NaN when the car doesn't send it
+  gearboxOilTemp @0 :Float32;     # deg C
+  engineOilTemp @1 :Float32;      # deg C
+  coolantTemp @2 :Float32;        # deg C
+  intakeTemp @3 :Float32;         # deg C
+  outsideTemp @4 :Float32;        # deg C
+  boostPressure @5 :Float32;      # bar
+  engineOilPressure @6 :Float32;  # bar
+  gear @7 :Float32;
+  fuelLiters @8 :Float32;
 }
 
 struct CustomReserved4 @0x80ae746ee2596b11 {

@@ -3,7 +3,7 @@ import raylib_nb as rl
 from openpilot.cereal import log
 from openpilot.cereal.visionipc import VisionStreamType
 from openpilot.selfdrive.ui import UI_BORDER_SIZE
-from openpilot.dragonpilot.onroad_ui import SideIndicators, StatusText, SystemUsage, steering_paused_by_blinker
+from openpilot.dragonpilot.onroad_ui import SideIndicators, StatusText, SystemUsage, VehicleInfoText, steering_paused_by_blinker
 from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus
 from openpilot.selfdrive.ui.onroad.alert_renderer import AlertRenderer
 from openpilot.selfdrive.ui.onroad.driver_state import DriverStateRenderer
@@ -52,6 +52,7 @@ class AugmentedRoadView(CameraView):
     self._side_indicators = SideIndicators()
     self._status_text = StatusText()
     self._system_usage = SystemUsage()
+    self._vehicle_info = VehicleInfoText()
 
   def _render(self, rect):
     # Only render when system is started to avoid invalid data access
@@ -88,6 +89,7 @@ class AugmentedRoadView(CameraView):
     hide_hud = 0. < ui_state.dp_ui_hide_hud_speed < ui_state.sm['carState'].vEgo
     if not hide_hud:
       self._hud_renderer.render(self._content_rect)
+      self._vehicle_info.render(self._content_rect)
     self._status_text.render(self._content_rect)
     self._system_usage.render(self._content_rect)
     self.alert_renderer.render(self._content_rect)

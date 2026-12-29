@@ -999,6 +999,54 @@ msgid "Lead Car Has Moved"
 msgstr "前車已起步"
 
 #: openpilot/dragonpilot/settings.py
+msgid "Vehicle Info"
+msgstr "車輛資訊"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Show what the car reports about itself on the driving screen, such as the gearbox oil temperature. Values that your car doesn't send are left out."
+msgstr "在行車畫面顯示車子自己回報的資訊，例如變速箱油溫。車子沒有送出的項目不會顯示。"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Temperatures"
+msgstr "溫度"
+
+#: openpilot/dragonpilot/onroad_ui.py
+msgid "Gearbox oil"
+msgstr "變速箱油"
+
+#: openpilot/dragonpilot/onroad_ui.py
+msgid "Engine oil"
+msgstr "機油"
+
+#: openpilot/dragonpilot/onroad_ui.py
+msgid "Coolant"
+msgstr "水溫"
+
+#: openpilot/dragonpilot/onroad_ui.py
+msgid "Intake air"
+msgstr "進氣"
+
+#: openpilot/dragonpilot/onroad_ui.py
+msgid "Outside"
+msgstr "車外"
+
+#: openpilot/dragonpilot/onroad_ui.py
+msgid "Boost"
+msgstr "增壓"
+
+#: openpilot/dragonpilot/onroad_ui.py
+msgid "Oil pressure"
+msgstr "機油壓力"
+
+#: openpilot/dragonpilot/onroad_ui.py
+msgid "Gear"
+msgstr "檔位"
+
+#: openpilot/dragonpilot/onroad_ui.py
+msgid "Fuel"
+msgstr "油量"
+
+#: openpilot/dragonpilot/settings.py
 msgid "System Usage"
 msgstr "系統用量"
 

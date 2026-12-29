@@ -2657,7 +2657,7 @@ struct Event {
     selfdriveStateExt @107 :Custom.SelfdriveStateExt;
     pandaStateExt @108 :Custom.PandaStateExt;
     modelExt @109 :Custom.ModelExt;
-    customReserved3 @110 :Custom.CustomReserved3;
+    vehicleInfoExt @110 :Custom.VehicleInfoExt;
     customReserved4 @111 :Custom.CustomReserved4;
     customReserved5 @112 :Custom.CustomReserved5;
     customReserved6 @113 :Custom.CustomReserved6;

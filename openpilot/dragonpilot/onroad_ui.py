@@ -1,11 +1,12 @@
 # Derived from dragonpilot 0.11.1. Non-commercial use only, see openpilot/dragonpilot/LICENSE.md
 import colorsys
+import math
 
 import raylib_nb as rl
 
 from openpilot.dragonpilot.onroad_info import indicator_color
 from openpilot.system.ui.lib.application import FontWeight, gui_app
-from openpilot.system.ui.lib.multilang import tr
+from openpilot.system.ui.lib.multilang import tr, tr_noop
 from openpilot.system.ui.lib.polygon import Gradient
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 
@@ -116,3 +117,44 @@ class SystemUsage:
       y = rect.y + rect.height - self.MARGIN - (i + 1) * (self.SIZE + 12)
       rl.draw_text_ex(font, line, rl.Vector2(x + 2, y + 2), self.SIZE, 0, rl.BLACK)
       rl.draw_text_ex(font, line, rl.Vector2(x, y), self.SIZE, 0, rl.WHITE)
+
+
+VEHICLE_TEMPERATURES = (
+  ("gearboxOilTemp", tr_noop("Gearbox oil"), "{:.0f}°C"),
+  ("engineOilTemp", tr_noop("Engine oil"), "{:.0f}°C"),
+  ("coolantTemp", tr_noop("Coolant"), "{:.0f}°C"),
+  ("intakeTemp", tr_noop("Intake air"), "{:.0f}°C"),
+  ("outsideTemp", tr_noop("Outside"), "{:.1f}°C"),
+)
+VEHICLE_OTHERS = (
+  ("boostPressure", tr_noop("Boost"), "{:.2f} bar"),
+  ("engineOilPressure", tr_noop("Oil pressure"), "{:.1f} bar"),
+  ("gear", tr_noop("Gear"), "{:.0f}"),
+  ("fuelLiters", tr_noop("Fuel"), "{:.0f} L"),
+)
+
+
+def vehicle_info_lines(info, mode: int) -> list[tuple[str, str]]:
+  """The values that the car sends. Mode 1 has the temperatures, 2 everything."""
+  items = {1: VEHICLE_TEMPERATURES, 2: VEHICLE_TEMPERATURES + VEHICLE_OTHERS}.get(mode, ())
+  return [(tr(label), text.format(value)) for key, label, text in items if math.isfinite(value := getattr(info, key))]
+
+
+class VehicleInfoText:
+  """A list on the left, below the set speed"""
+  SIZE = 44
+  X, VALUE_X, Y = 60, 270, 300
+
+  def render(self, rect: rl.Rectangle) -> None:
+    from openpilot.selfdrive.ui.ui_state import ui_state
+    sm = ui_state.sm
+    if not ui_state.dp_ui_vehicle_info or not ui_state.received_since_started('vehicleInfoExt') or not sm.alive['vehicleInfoExt']:
+      return
+    if sm['selfdriveState'].alertSize not in ('none', 'small'):  # larger alerts reach up here
+      return
+    font = gui_app.font(FontWeight.MEDIUM)
+    for i, line in enumerate(vehicle_info_lines(sm['vehicleInfoExt'], ui_state.dp_ui_vehicle_info)):
+      for x, text in zip((self.X, self.VALUE_X), line, strict=True):
+        pos = rl.Vector2(rect.x + x, rect.y + self.Y + i * (self.SIZE + 10))
+        rl.draw_text_ex(font, text, rl.Vector2(pos.x + 2, pos.y + 2), self.SIZE, 0, rl.BLACK)
+        rl.draw_text_ex(font, text, pos, self.SIZE, 0, rl.WHITE)
