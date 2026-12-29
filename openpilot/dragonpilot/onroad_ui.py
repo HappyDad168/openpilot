@@ -119,14 +119,12 @@ class SystemUsage:
       rl.draw_text_ex(font, line, rl.Vector2(x, y), self.SIZE, 0, rl.WHITE)
 
 
-VEHICLE_TEMPERATURES = (
+VEHICLE_INFO = (
   ("gearboxOilTemp", tr_noop("Gearbox oil"), "{:.0f}°C"),
   ("engineOilTemp", tr_noop("Engine oil"), "{:.0f}°C"),
   ("coolantTemp", tr_noop("Coolant"), "{:.0f}°C"),
   ("intakeTemp", tr_noop("Intake air"), "{:.0f}°C"),
   ("outsideTemp", tr_noop("Outside"), "{:.1f}°C"),
-)
-VEHICLE_OTHERS = (
   ("boostPressure", tr_noop("Boost"), "{:.2f} bar"),
   ("engineOilPressure", tr_noop("Oil pressure"), "{:.1f} bar"),
   ("gear", tr_noop("Gear"), "{:.0f}"),
@@ -134,10 +132,9 @@ VEHICLE_OTHERS = (
 )
 
 
-def vehicle_info_lines(info, mode: int) -> list[tuple[str, str]]:
-  """The values that the car sends. Mode 1 has the temperatures, 2 everything."""
-  items = {1: VEHICLE_TEMPERATURES, 2: VEHICLE_TEMPERATURES + VEHICLE_OTHERS}.get(mode, ())
-  return [(tr(label), text.format(value)) for key, label, text in items if math.isfinite(value := getattr(info, key))]
+def vehicle_info_lines(info) -> list[tuple[str, str]]:
+  """The values that the car sends"""
+  return [(tr(label), text.format(value)) for key, label, text in VEHICLE_INFO if math.isfinite(value := getattr(info, key))]
 
 
 class VehicleInfoText:
@@ -148,12 +145,12 @@ class VehicleInfoText:
   def render(self, rect: rl.Rectangle) -> None:
     from openpilot.selfdrive.ui.ui_state import ui_state
     sm = ui_state.sm
-    if not ui_state.dp_ui_vehicle_info or not ui_state.received_since_started('vehicleInfoExt') or not sm.alive['vehicleInfoExt']:
+    if ui_state.dp_ui_vehicle_info != 1 or not ui_state.received_since_started('vehicleInfoExt') or not sm.alive['vehicleInfoExt']:
       return
     if sm['selfdriveState'].alertSize not in ('none', 'small'):  # larger alerts reach up here
       return
     font = gui_app.font(FontWeight.MEDIUM)
-    for i, line in enumerate(vehicle_info_lines(sm['vehicleInfoExt'], ui_state.dp_ui_vehicle_info)):
+    for i, line in enumerate(vehicle_info_lines(sm['vehicleInfoExt'])):
       for x, text in zip((self.X, self.VALUE_X), line, strict=True):
         pos = rl.Vector2(rect.x + x, rect.y + self.Y + i * (self.SIZE + 10))
         rl.draw_text_ex(font, text, rl.Vector2(pos.x + 2, pos.y + 2), self.SIZE, 0, rl.BLACK)

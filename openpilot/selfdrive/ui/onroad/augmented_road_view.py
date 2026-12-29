@@ -3,6 +3,7 @@ import raylib_nb as rl
 from openpilot.cereal import log
 from openpilot.cereal.visionipc import VisionStreamType
 from openpilot.selfdrive.ui import UI_BORDER_SIZE
+from openpilot.dragonpilot.gauges import Gauges
 from openpilot.dragonpilot.onroad_ui import SideIndicators, StatusText, SystemUsage, VehicleInfoText, steering_paused_by_blinker
 from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus
 from openpilot.selfdrive.ui.onroad.alert_renderer import AlertRenderer
@@ -53,6 +54,7 @@ class AugmentedRoadView(CameraView):
     self._status_text = StatusText()
     self._system_usage = SystemUsage()
     self._vehicle_info = VehicleInfoText()
+    self._gauges = Gauges()
 
   def _render(self, rect):
     # Only render when system is started to avoid invalid data access
@@ -92,8 +94,9 @@ class AugmentedRoadView(CameraView):
       self._vehicle_info.render(self._content_rect)
     self._status_text.render(self._content_rect)
     self._system_usage.render(self._content_rect)
+    self._gauges.render(self._content_rect, hide_small=hide_hud)
     self.alert_renderer.render(self._content_rect)
-    if not hide_hud:
+    if not hide_hud and not self._gauges.page_open:
       self.driver_state_renderer.render(self._content_rect)
 
     # Custom UI extension point - add custom overlays here
@@ -105,7 +108,9 @@ class AugmentedRoadView(CameraView):
     # Draw colored border based on driving state
     self._draw_border(rect)
 
-  def _handle_mouse_press(self, _):
+  def _handle_mouse_press(self, mouse_pos):
+    if self._gauges.handle_press(mouse_pos):
+      return
     if self._click_callback is not None:
       self._click_callback()
 

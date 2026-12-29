@@ -4,6 +4,9 @@ import subprocess
 import sys
 import time
 from types import SimpleNamespace
+from unittest.mock import patch
+
+import raylib_nb as rl
 
 from opendbc import DBC_PATH
 from opendbc.can import CANPacker
@@ -14,9 +17,11 @@ from opendbc.car.volkswagen.values import CAR
 from openpilot.cereal import messaging
 from openpilot.common.params import Params
 from openpilot.common.test import OpenpilotTestCase
+from openpilot.dragonpilot import gauges as module
 from openpilot.dragonpilot.onroad_ui import vehicle_info_lines
 from openpilot.dragonpilot.vehicle_info import MAX_AGE, SIGNALS, VehicleInfo, decode
 from openpilot.system.manager.process_config import managed_processes
+from openpilot.system.ui.lib.application import MousePos
 
 VALUES = {"gearboxOilTemp": 86., "engineOilTemp": 95., "coolantTemp": 90., "intakeTemp": 33., "outsideTemp": 23.5,
           "boostPressure": 1.35, "engineOilPressure": 2.4, "gear": 5., "fuelLiters": 42.}
@@ -75,9 +80,80 @@ class TestDecode(OpenpilotTestCase):
 class TestText(OpenpilotTestCase):
   def test_lines(self):
     info = SimpleNamespace(**(VALUES | {"boostPressure": float("nan")}))
-    assert vehicle_info_lines(info, 0) == []
-    assert [v for _, v in vehicle_info_lines(info, 1)] == ["86°C", "95°C", "90°C", "33°C", "23.5°C"]
-    assert [v for _, v in vehicle_info_lines(info, 2)][5:] == ["2.4 bar", "5", "42 L"]
+    assert [v for _, v in vehicle_info_lines(info)] == ["86°C", "95°C", "90°C", "33°C", "23.5°C", "2.4 bar", "5", "42 L"]
+
+
+class FakeState:
+  """What the gauges use of ui_state"""
+  def __init__(self, mode=2, alert='none', alive=True, voltage=14100, **values):
+    self.dp_ui_vehicle_info = mode
+    info = SimpleNamespace(**(VALUES | values))
+    messages = {'vehicleInfoExt': info, 'peripheralState': SimpleNamespace(voltage=voltage), 'selfdriveState': SimpleNamespace(alertSize=alert)}
+    self.sm = type("SM", (dict,), {"alive": {'vehicleInfoExt': alive, 'peripheralState': True}})(messages)
+
+  def received_since_started(self, service):
+    return True
+
+
+class TestGauges(OpenpilotTestCase):
+  RECT = rl.Rectangle(30, 30, 2100, 1020)
+
+  def render(self, gauges, hide_small=False, **kwargs):
+    drawn = []
+    with patch("openpilot.selfdrive.ui.ui_state.ui_state", FakeState(**kwargs)), \
+         patch.object(module, "draw_gauge", lambda g, value, needle, x, y, r, small: drawn.append((g.key, x, y, r, small))), \
+         patch.object(module.rl, "draw_rectangle_rec", lambda *_: None):
+      gauges.render(self.RECT, hide_small)
+    return drawn
+
+  def test_definitions(self):
+    keys = [g.key for g in module.GAUGES]
+    assert set(keys) - {"batteryVoltage"} <= set(SIGNALS) and len(set(keys)) == len(keys)
+    for g in module.GAUGES:
+      steps = (g.high - g.low) / g.step
+      assert abs(steps - round(steps)) < 1e-6 and (g.red is None or g.low < g.red < g.high)
+
+  def test_needle_stays_on_the_scale(self):
+    g = module.GAUGES[0]
+    assert module.needle_angle(g, -50.) == module.needle_angle(g, g.low) == math.radians(135)
+    assert module.needle_angle(g, 999.) == module.needle_angle(g, g.high) == math.radians(405)
+
+  def test_small_and_page(self):
+    gauges = module.Gauges()
+    small = self.render(gauges)
+    assert [d[0] for d in small] == ["gearboxOilTemp", "engineOilTemp", "coolantTemp", "boostPressure"] and all(d[4] for d in small)
+    assert not gauges.handle_press(MousePos(1080, 540))  # opens the sidebar as always
+    assert gauges.handle_press(MousePos(small[2][1], small[2][2]))
+    page = self.render(gauges)
+    assert len(page) == len(module.GAUGES) and not any(d[4] for d in page)
+    for _, x, y, r, _ in page:  # with the labels
+      assert self.RECT.x <= x - r and x + r <= self.RECT.x + self.RECT.width
+      assert self.RECT.y <= y - r and y + 1.35 * r <= self.RECT.y + self.RECT.height
+    assert gauges.handle_press(MousePos(1080, 540)) and not gauges.page_open
+
+  def test_alert_closes_the_page(self):
+    for size in ('small', 'mid', 'full'):
+      gauges = module.Gauges()
+      gauges.page_open = True
+      drawn = self.render(gauges, alert=size)
+      assert not gauges.page_open and len(drawn) == (4 if size == 'small' else 0)
+      self.render(gauges)
+      assert not gauges.page_open  # doesn't come back by itself
+
+  def test_nothing_to_show(self):
+    assert self.render(module.Gauges(), mode=0) == self.render(module.Gauges(), mode=1) == []
+    assert self.render(module.Gauges(), hide_small=True) == []
+    nan = dict.fromkeys(VALUES, float("nan"))
+    assert self.render(module.Gauges(), voltage=0, **nan) == []
+    assert [d[0] for d in self.render(module.Gauges(), alive=False)] == ["batteryVoltage"]
+    gauges = module.Gauges()
+    gauges.page_open = True
+    self.render(gauges, mode=0)
+    assert not gauges.page_open
+
+  def test_missing_values_leave_no_gap(self):
+    assert [d[0] for d in self.render(module.Gauges(), gearboxOilTemp=float("nan"))] == \
+      ["engineOilTemp", "coolantTemp", "boostPressure", "engineOilPressure"]
 
 
 class TestProcess(OpenpilotTestCase):

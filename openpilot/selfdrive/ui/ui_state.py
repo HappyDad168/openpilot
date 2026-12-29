@@ -80,6 +80,7 @@ class UIState:
         "rawAudioData",
         "selfdriveStateExt",
         "vehicleInfoExt",
+        "peripheralState",
       ]
     )
 

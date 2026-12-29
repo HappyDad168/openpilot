@@ -1003,12 +1003,20 @@ msgid "Vehicle Info"
 msgstr "車輛資訊"
 
 #: openpilot/dragonpilot/settings.py
-msgid "Show what the car reports about itself on the driving screen, such as the gearbox oil temperature. Values that your car doesn't send are left out."
-msgstr "在行車畫面顯示車子自己回報的資訊，例如變速箱油溫。車子沒有送出的項目不會顯示。"
+msgid "Show what the car reports about itself on the driving screen, such as the gearbox oil temperature. Tap a gauge to see all of them, and tap again to go back. Values that your car doesn't send are left out."
+msgstr "在行車畫面顯示車子自己回報的資訊，例如變速箱油溫。點一下儀表可看全部，再點一下回到行車畫面。車子沒有送出的項目不會顯示。"
 
 #: openpilot/dragonpilot/settings.py
-msgid "Temperatures"
-msgstr "溫度"
+msgid "Text"
+msgstr "文字"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Gauges"
+msgstr "儀表"
+
+#: openpilot/dragonpilot/gauges.py
+msgid "Battery"
+msgstr "電瓶"
 
 #: openpilot/dragonpilot/onroad_ui.py
 msgid "Gearbox oil"

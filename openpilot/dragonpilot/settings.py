@@ -118,8 +118,8 @@ SETTINGS = (
     Option("dp_ui_standstill_timer", tr_noop("Standstill Timer"), tr_noop("Show how long the car has been standing still."), offroad_only=False),
     Option("dp_ui_vehicle_info", tr_noop("Vehicle Info"),
            tr_noop("Show what the car reports about itself on the driving screen, such as the gearbox oil temperature. " +
-                   "Values that your car doesn't send are left out."),
-           **choices(tr_noop("Off"), tr_noop("Temperatures"), tr_noop("All")), offroad_only=False, available=lambda ctx: is_mqb(ctx.CP)),
+                   "Tap a gauge to see all of them, and tap again to go back. Values that your car doesn't send are left out."),
+           **choices(tr_noop("Off"), tr_noop("Text"), tr_noop("Gauges")), offroad_only=False, available=lambda ctx: is_mqb(ctx.CP)),
     Option("dp_ui_system_usage", tr_noop("System Usage"),
            tr_noop("Show the memory and processor usage in the corner of the driving screen. The second processor value is the busiest core."),
            offroad_only=False),
