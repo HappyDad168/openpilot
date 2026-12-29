@@ -8,6 +8,7 @@ from openpilot.common.basedir import BASEDIR
 from openpilot.common.spinner import Spinner
 from openpilot.common.text_window import TextWindow
 from openpilot.common.hardware import HARDWARE, AGNOS
+from openpilot.dragonpilot.install_status import BUILT_MARKER
 
 def build() -> None:
   spinner = Spinner()
@@ -50,6 +51,13 @@ def build() -> None:
 
     if scons.returncode == 0:
       break
+
+  # dp: later builds aren't part of an install
+  if AGNOS and scons.returncode == 0:
+    try:
+      BUILT_MARKER.touch()
+    except OSError:
+      pass
 
   os.sync()
 

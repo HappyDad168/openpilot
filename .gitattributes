@@ -17,4 +17,5 @@ openpilot/common/hardware/comma/updater filter=lfs diff=lfs merge=lfs -text
 
 # dp: small font subset, kept out of LFS
 openpilot/selfdrive/assets/fonts/NotoSansCJKtc-Regular-dp.otf -filter -diff -merge -text
+openpilot/dragonpilot/install_status.otf -filter -diff -merge -text
 openpilot/dragonpilot/dashy/web/** -filter -diff -merge -text

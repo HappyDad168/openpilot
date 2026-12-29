@@ -4,6 +4,30 @@ DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null && pwd )"
 
 source "$DIR/launch_env.sh"
 
+# dp: say on the comma 3's screen which install step runs. The install must go on if this fails
+DP_STATUS_PID=""
+function dp_status_stop {
+  if [ -n "$DP_STATUS_PID" ]; then
+    kill "$DP_STATUS_PID" 2>/dev/null
+    for _ in {1..30}; do
+      kill -0 "$DP_STATUS_PID" 2>/dev/null || break
+      sleep 0.1
+    done
+    kill -9 "$DP_STATUS_PID" 2>/dev/null
+    DP_STATUS_PID=""
+  fi
+  return 0
+}
+
+function dp_status_start {
+  dp_status_stop
+  if grep -q "comma tici" /sys/firmware/devicetree/base/model 2>/dev/null; then
+    python3 "$DIR/openpilot/dragonpilot/install_status.py" "$@" > /dev/null 2>&1 < /dev/null &
+    DP_STATUS_PID=$!
+  fi
+  return 0
+}
+
 function agnos_init {
   # TODO: move this to agnos
   sudo rm -f /data/etc/NetworkManager/system-connections/*.nmmeta
@@ -41,8 +65,12 @@ function agnos_init {
         # raylib updater binary; fall back to standalone agnos.py --swap which strictly
         # enforces the tici boot+system-only partition allowlist.
         echo "Bootstrapping AGNOS via $PYTHON_BIN $AGNOS_PY --swap $MANIFEST"
+        DP_LOG="/tmp/dp_agnos.log"
+        ( : > "$DP_LOG" ) 2>/dev/null || DP_LOG="/dev/null"
+        echo "Progress is in $DP_LOG"
+        dp_status_start agnos "$DP_LOG"
         while true; do
-          if sudo "$PYTHON_BIN" "$AGNOS_PY" --swap "$MANIFEST"; then
+          if sudo "$PYTHON_BIN" "$AGNOS_PY" --swap "$MANIFEST" >> "$DP_LOG" 2>&1; then
             sudo reboot
           fi
           sleep 5
@@ -122,9 +150,11 @@ function launch {
   if [ -x "$DIR/tools/lfs.sh" ] && [ -f "$DIR/openpilot/selfdrive/modeld/models/driving_supercombo.onnx" ] && \
      [ "$(wc -c < "$DIR/openpilot/selfdrive/modeld/models/driving_supercombo.onnx")" -lt 1024 ]; then
     echo "Waiting for network and pulling Git LFS assets via tools/lfs.sh..."
+    dp_status_start models
     until "$DIR/tools/lfs.sh" pull; do
       sleep 2
     done
+    dp_status_stop
   fi
 
   # start manager

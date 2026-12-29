@@ -2,7 +2,10 @@
 import raylib_nb as rl
 import select
 import sys
+import time
 
+from openpilot.common.hardware import HARDWARE
+from openpilot.dragonpilot.install_status import BUILT_MARKER, build_status, draw_status, load_font
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.text import wrap_text
@@ -40,6 +43,15 @@ class Spinner(Widget):
     self._rotation = 0.0
     self._progress: int | None = None
     self._wrapped_lines: list[str] = []
+    # dp: say that it's compiling. only build.py shows a progress bar
+    self._start = time.monotonic()
+    self._first_build = not BUILT_MARKER.exists()
+    self._status_font = None
+    if gui_app.big_ui() and HARDWARE.get_device_type() in ("tici", "pc"):
+      try:
+        self._status_font = load_font(rl)
+      except Exception as e:
+        print(f"no status text: {e}")  # never in the way of the build
 
   def set_text(self, text: str) -> None:
     if text.isdigit():
@@ -81,6 +93,11 @@ class Spinner(Widget):
 
       bar.width *= self._progress / 100.0
       rl.draw_rectangle_rounded(bar, 1, 10, rl.WHITE)
+
+      # dp: an ordinary boot is done before this shows
+      elapsed = time.monotonic() - self._start
+      if self._status_font is not None and (self._first_build or elapsed > 5.):
+        draw_status(rl, self._status_font, build_status(self._progress, self._first_build), elapsed, int(rect.height))
     elif self._wrapped_lines:
       for i, line in enumerate(self._wrapped_lines):
         text_size = measure_text_cached(gui_app.font(), line, FONT_SIZE)
