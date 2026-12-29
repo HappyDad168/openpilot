@@ -10,8 +10,8 @@
 export GIT_LFS_SKIP_SMUDGE=1
 git clone --single-branch -b c3-backport https://github.com/nyaasen/openpilot.git dp
 cd dp
-git fetch ../dragonpilot-1.0.1-c3.bundle dp-1.0.1-c3:dp-1.0.1-c3
-git push --no-verify https://github.com/你的帳號/openpilot.git dp-1.0.1-c3
+git fetch ../dragonpilot-1.0.1-c3.bundle dp-1.0.1-c3:dpc3
+git push --no-verify https://github.com/你的帳號/openpilot.git dpc3
 ```
 
 `--no-verify` 會略過上傳模型的步驟。模型由裝置第一次開機時自動下載。
@@ -26,7 +26,7 @@ DP 0.11.1 使用 AGNOS 18.4，**不能直接安裝**這一版，在 C3 上解除
    - 拔掉所有線，等背後的燈完全熄滅，先把 port 1 接電腦，再把 port 2 接電腦或充電器。
    - 螢幕全黑是正常的，完成前不要拔線。
 3. **安裝**：開機後連 Wi-Fi，選 Custom Software，輸入
-   `https://installer.comma.ai/HappyDad168/dp-1.0.1-c3`
+   `https://installer.comma.ai/HappyDad168/dpc3`
 4. 裝置會升級到 AGNOS 20.8（只寫入 boot 和 system）、重開機、下載模型並編譯。全程保持供電和網路。
 
 退回 DP：重做第 2 步，再用 DP 的安裝網址安裝。
