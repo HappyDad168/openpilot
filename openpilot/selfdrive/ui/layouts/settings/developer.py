@@ -23,9 +23,23 @@ DESCRIPTIONS = {
     "<b>WARNING: openpilot longitudinal control is in alpha for this car and may disable Automatic Emergency Braking (AEB).</b><br><br>" +
     "On this car, openpilot defaults to the car's built-in ACC instead of openpilot's longitudinal control. " +
     "Enable this to switch to openpilot longitudinal control. " +
-    "Changing this setting will restart openpilot if the car is powered on."
+    "This can only be changed while the car is off, ignition included."
+  ),
+  'alpha_longitudinal_locked': tr_noop(
+    "<b>Turn the car off, ignition included, to change this setting.</b> " +
+    "Changing it with the ignition on can make the car report a cruise fault, which disables cruise control until the car has been off for a while."
   ),
 }
+
+
+def alpha_long_locked() -> bool:
+  # dp: openpilot restarts to apply it, and hands the ACC messages back and forth between it and the radar. Cars can fault on that
+  return ui_state.ignition or ui_state.is_onroad()
+
+
+def alpha_long_description() -> str:
+  description = tr(DESCRIPTIONS["alpha_longitudinal"])
+  return f"{tr(DESCRIPTIONS['alpha_longitudinal_locked'])}<br><br>{description}" if alpha_long_locked() else description
 
 
 class DeveloperLayout(Widget):
@@ -76,10 +90,10 @@ class DeveloperLayout(Widget):
 
     self._alpha_long_toggle = toggle_item(
       lambda: tr("openpilot Longitudinal Control (Alpha)"),
-      description=lambda: tr(DESCRIPTIONS["alpha_longitudinal"]),
+      description=alpha_long_description,
       initial_state=self._params.get_bool("AlphaLongitudinalEnabled"),
       callback=self._on_alpha_long_enabled,
-      enabled=lambda: not ui_state.engaged,
+      enabled=lambda: not alpha_long_locked(),
     )
 
     self._ui_debug_toggle = toggle_item(
@@ -111,6 +125,8 @@ class DeveloperLayout(Widget):
     super().show_event()
     self._scroller.show_event()
     self._update_toggles()
+    if alpha_long_locked():
+      self._alpha_long_toggle.show_description()  # says why it can't be changed
 
   def _update_toggles(self):
     ui_state.update_params()
@@ -185,7 +201,8 @@ class DeveloperLayout(Widget):
   def _on_alpha_long_enabled(self, state: bool):
     if state:
       def confirm_callback(result: DialogResult):
-        if result == DialogResult.CONFIRM:
+        # the car can be turned on while the dialog is open
+        if result == DialogResult.CONFIRM and not alpha_long_locked():
           self._params.put_bool("AlphaLongitudinalEnabled", True, block=True)
           self._params.put_bool("OnroadCycleRequested", True, block=True)
           self._update_toggles()

@@ -1001,3 +1001,11 @@ msgstr "Dashy"
 #: openpilot/dragonpilot/settings.py
 msgid "Web page with a drive view, these settings and your recordings, at port 5088 of the device. There is no password: anyone on the same network can open it."
 msgstr "可用瀏覽器查看行車畫面、調整這些設定及瀏覽錄影，位於裝置的 5088 連接埠。此頁沒有密碼，同一個網路上的任何人都能開啟。"
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "<b>WARNING: openpilot longitudinal control is in alpha for this car and may disable Automatic Emergency Braking (AEB).</b><br><br>On this car, openpilot defaults to the car's built-in ACC instead of openpilot's longitudinal control. Enable this to switch to openpilot longitudinal control. This can only be changed while the car is off, ignition included."
+msgstr "<b>警告：此車的 openpilot 縱向控制仍處於 Alpha 測試階段，可能會停用自動緊急煞車（AEB）。</b><br><br>在此車上，openpilot 預設使用車輛內建的 ACC，而非 openpilot 的縱向控制。啟用後會改用 openpilot 縱向控制。只能在車輛電源完全關閉時切換。"
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "<b>Turn the car off, ignition included, to change this setting.</b> Changing it with the ignition on can make the car report a cruise fault, which disables cruise control until the car has been off for a while."
+msgstr "<b>請先關閉車輛電源（包含紅火）再切換。</b>在車子有電時切換，可能會讓車輛回報巡航故障，需要熄火一段時間後巡航才會恢復。"
