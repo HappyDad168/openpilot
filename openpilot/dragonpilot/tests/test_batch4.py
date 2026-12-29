@@ -8,6 +8,7 @@ from openpilot.common.test import OpenpilotTestCase
 from openpilot.dragonpilot.alka import BRAKE_RESUME_DELAY, AlkaState
 from openpilot.dragonpilot.blinker_pause import RESUME_DELAY, BlinkerPause
 from openpilot.dragonpilot.lead_departure import LeadDeparture
+from openpilot.dragonpilot.onroad_ui import total_memory_gb, usage_lines
 from openpilot.dragonpilot.tests.test_alka import step
 from openpilot.dragonpilot.tests.test_alka_integration import TSK_ENABLED, TSK_MAIN
 from openpilot.dragonpilot.tests.test_alka_integration import TestAlkaIntegration as AlkaLoop
@@ -20,8 +21,15 @@ class TestDefaults(OpenpilotTestCase):
   def test_off_by_default(self):
     params = Params()
     for key, value in (("dp_lat_alka_brake_pause", False), ("dp_lat_blinker_pause_kph", 0), ("dp_ui_lead_depart_alert", False),
-                       ("dp_ui_standstill_timer", False)):
+                       ("dp_ui_standstill_timer", False), ("dp_ui_system_usage", False)):
       assert params.get(key, return_default=True) == value, key
+
+
+class TestSystemUsage(OpenpilotTestCase):
+  def test_lines(self):
+    assert usage_lines(50, [10, 20, 60, 90], 4.) == ["RAM 50% (2.0/4.0 GB)", "CPU 45% (max 90%)"]
+    assert usage_lines(50, [], 0.) == ["RAM 50%"]  # nothing known yet
+    assert total_memory_gb() > 0
 
 
 class TestAlkaBrakePause(OpenpilotTestCase):

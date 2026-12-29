@@ -124,6 +124,7 @@ class UIState:
     self.dp_ui_lead: int = 0  # 0: off, 1: lead, 2: radar, 3: both
     self.dp_ui_rainbow: bool = False
     self.dp_ui_standstill_timer: bool = False
+    self.dp_ui_system_usage: bool = False
     self.dp_lat_blinker_pause: bool = False
     self.dp_dev_dashy: bool = False
     self.dp_dev_disable_connect: bool = False
@@ -283,6 +284,7 @@ class UIState:
     self.dp_ui_lead = self.params.get("dp_ui_lead", return_default=True)
     self.dp_ui_rainbow = self.params.get_bool("dp_ui_rainbow")
     self.dp_ui_standstill_timer = self.params.get_bool("dp_ui_standstill_timer")
+    self.dp_ui_system_usage = self.params.get_bool("dp_ui_system_usage")
     self.dp_lat_blinker_pause = self.params.get("dp_lat_blinker_pause_kph", return_default=True) > 0
     self.dp_dev_dashy = self.params.get_bool("dp_dev_dashy")
     self.dp_dev_disable_connect = self.params.get_bool("dp_dev_disable_connect")

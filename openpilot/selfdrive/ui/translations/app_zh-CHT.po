@@ -999,6 +999,14 @@ msgid "Lead Car Has Moved"
 msgstr "前車已起步"
 
 #: openpilot/dragonpilot/settings.py
+msgid "System Usage"
+msgstr "系統用量"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Show the memory and processor usage in the corner of the driving screen. The second processor value is the busiest core."
+msgstr "在行車畫面角落顯示記憶體和處理器用量。處理器的第二個數字是最忙的核心。"
+
+#: openpilot/dragonpilot/settings.py
 msgid "Rainbow Path"
 msgstr "彩虹路徑"
 

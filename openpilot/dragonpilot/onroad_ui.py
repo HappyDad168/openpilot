@@ -76,3 +76,43 @@ class StatusText:
   def render(self, rect: rl.Rectangle) -> None:
     if text := self.text(rl.get_time()):
       draw_centered_text(text, rect.x + rect.width / 2, rect.y + STATUS_TEXT_Y, 60)
+
+
+def usage_lines(memory_percent: int, cpu_percent: list[int], total_gb: float) -> list[str]:
+  used = f" ({memory_percent / 100 * total_gb:.1f}/{total_gb:.1f} GB)" if total_gb > 0 else ""
+  lines = [f"RAM {memory_percent}%{used}"]
+  if cpu_percent:
+    lines.append(f"CPU {round(sum(cpu_percent) / len(cpu_percent))}% (max {max(cpu_percent)}%)")
+  return lines
+
+
+def total_memory_gb() -> float:
+  try:
+    with open("/proc/meminfo") as f:
+      return next(int(line.split()[1]) for line in f if line.startswith("MemTotal:")) / 1024 ** 2
+  except (OSError, StopIteration, ValueError):
+    return 0.
+
+
+class SystemUsage:
+  """Memory and processor usage at the bottom right"""
+  SIZE = 40
+  MARGIN = 40
+
+  def __init__(self):
+    self._total_gb = total_memory_gb()
+
+  def render(self, rect: rl.Rectangle) -> None:
+    from openpilot.selfdrive.ui.ui_state import ui_state
+    if not ui_state.dp_ui_system_usage or not ui_state.sm.seen['deviceState']:
+      return
+    if ui_state.sm['selfdriveState'].alertSize != 0:  # alerts use the same place
+      return
+    ds = ui_state.sm['deviceState']
+    font = gui_app.font(FontWeight.MEDIUM)
+    lines = usage_lines(ds.memoryUsagePercent, list(ds.cpuUsagePercent), self._total_gb)
+    for i, line in enumerate(reversed(lines)):
+      x = rect.x + rect.width - self.MARGIN - measure_text_cached(font, line, self.SIZE).x
+      y = rect.y + rect.height - self.MARGIN - (i + 1) * (self.SIZE + 12)
+      rl.draw_text_ex(font, line, rl.Vector2(x + 2, y + 2), self.SIZE, 0, rl.BLACK)
+      rl.draw_text_ex(font, line, rl.Vector2(x, y), self.SIZE, 0, rl.WHITE)

@@ -116,6 +116,9 @@ SETTINGS = (
            tr_noop("When you are stopped behind a car and it drives off, play a sound and show a message. Not used while cruise is engaged. " +
                    "Always check for yourself that the way is clear."), offroad_only=False),
     Option("dp_ui_standstill_timer", tr_noop("Standstill Timer"), tr_noop("Show how long the car has been standing still."), offroad_only=False),
+    Option("dp_ui_system_usage", tr_noop("System Usage"),
+           tr_noop("Show the memory and processor usage in the corner of the driving screen. The second processor value is the busiest core."),
+           offroad_only=False),
     Option("dp_ui_rainbow", tr_noop("Rainbow Path"), tr_noop("Draw the driving path as a moving rainbow."), offroad_only=False),
   )),
   Section(tr_noop("Device"), (
