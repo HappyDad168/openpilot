@@ -296,6 +296,9 @@ class ListItem[A: ItemAction | None](Widget):
     super().show_event()
     self._set_description_visible(False)
 
+  def show_description(self):
+    self._set_description_visible(True)
+
   def set_description_opened_callback(self, callback: Callable) -> None:
     self.description_opened_callback = callback
 
@@ -338,6 +341,8 @@ class ListItem[A: ItemAction | None](Widget):
     new_description = self.description
     if new_description != self._prev_description:
       self._parse_description(new_description)
+      if self.description_visible:
+        self._rect.height = self.get_item_height(self._font, int(self._rect.width - ITEM_PADDING * 2))
 
   def _render(self, _):
     if not self.is_visible:
