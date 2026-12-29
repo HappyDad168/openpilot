@@ -798,3 +798,79 @@ msgstr[1] "{} 分鐘前"
 msgid "✓ SUBSCRIBED"
 msgstr "✓ 已訂閱"
 
+#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Lane Change Minimum Speed"
+msgstr "輔助變換車道最低車速"
+
+#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Off disables assisted lane changes."
+msgstr "設為關閉即停用輔助變換車道。"
+
+#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Auto Lane Change Delay"
+msgstr "自動變換車道延遲"
+
+#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Change lanes without a steering nudge once the blind spot has been clear for this long. Works once per turn signal, and only on cars with blind spot monitoring. Always check your surroundings."
+msgstr "打方向燈後，盲點持續淨空達設定秒數即自動變換車道，不需輕推方向盤。每次打燈只會變換一次，且僅限配備盲點偵測的車輛。請務必自行確認周遭路況。"
+
+#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Road Edge Detection"
+msgstr "路緣偵測"
+
+#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Block lane changes toward a detected road edge. The blind spot alert is shown when this happens."
+msgstr "偵測到路緣時，禁止往該側變換車道。此時畫面會顯示盲點警示。"
+
+#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Lane Position Offset"
+msgstr "車道位置偏移"
+
+#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Shift where the car drives within the lane. Start with 5 cm or less."
+msgstr "微調車輛在車道內的左右位置。建議先從 5 公分以內開始。"
+
+#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Display Mode"
+msgstr "螢幕顯示模式"
+
+#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Std.: always on. MAIN+: on with ACC main. OP+: on when engaged. MAIN-: off with ACC main. OP-: off when engaged. Warnings always turn the display on."
+msgstr "Std.：恆亮。MAIN+：ACC 主開關開啟時亮。OP+：openpilot 啟用時亮。MAIN-：ACC 主開關開啟時關閉。OP-：openpilot 啟用時關閉。出現警告時一律亮起。"
+
+#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Auto Shutdown"
+msgstr "自動關機"
+
+#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Shut down this long after the car is turned off."
+msgstr "熄火後經過設定時間即關機。"
+
+#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Center"
+msgstr "置中"
+
+#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Left {} cm"
+msgstr "左 {} 公分"
+
+#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Right {} cm"
+msgstr "右 {} 公分"
+
+#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "{} sec"
+msgstr "{} 秒"
+
+#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "{} min"
+msgstr "{} 分"
+
+#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Off"
+msgstr "關閉"
+
+#: openpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Now"
+msgstr "立即"
+

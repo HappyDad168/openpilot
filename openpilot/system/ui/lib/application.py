@@ -74,7 +74,7 @@ NOTO_FONTS = {
   "ko": "NotoSansCJKkr-Regular.otf",
   "th": "NotoSansThai-Regular.ttf",
   "zh-CHS": "NotoSansCJKsc-Regular.otf",
-  "zh-CHT": "NotoSansCJKtc-Regular.otf",
+  "zh-CHT": "NotoSansCJKtc-Regular-dp.otf",
 }
 
 

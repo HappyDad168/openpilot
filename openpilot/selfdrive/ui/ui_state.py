@@ -9,6 +9,7 @@ from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.params import Params
 from openpilot.common.realtime import drop_realtime
 from openpilot.common.swaglog import cloudlog
+from openpilot.dragonpilot.helpers import display_should_be_on
 from openpilot.selfdrive.ui.lib.prime_state import PrimeState
 from openpilot.selfdrive.ui.lib.notifications import Notifications
 from openpilot.system.ui.lib.application import gui_app
@@ -116,6 +117,7 @@ class UIState:
     self.is_body: bool | None = False
     self.CP: car.CarParams | None = None
     self.light_sensor: float = -1.0
+    self.dp_ui_display_mode: int = self.params.get("dp_ui_display_mode", return_default=True)
 
     self._params_thread: threading.Thread | None = None
 
@@ -263,6 +265,7 @@ class UIState:
     self.is_metric = self.params.get_bool("IsMetric")
     self.initial_cruise_speed = self.params.get("InitialCruiseSpeedKph", return_default=True)
     self.always_on_dm = self.params.get_bool("AlwaysOnDM")
+    self.dp_ui_display_mode = self.params.get("dp_ui_display_mode", return_default=True)
     self.personality_param = self.params.get("LongitudinalPersonality", return_default=True)
     self.navigation_enabled = self.params.get_bool("NavigationEnabled")
     self.nav_destination_set = self.params.get("NavDestination") is not None
@@ -393,7 +396,20 @@ class Device:
         callback()
     self._prev_timed_out = interaction_timeout
 
-    self._set_awake(ui_state.ignition or not interaction_timeout or PC)
+    self._set_awake((ui_state.ignition and self._onroad_display_on()) or not interaction_timeout or PC)
+
+  @staticmethod
+  def _onroad_display_on() -> bool:
+    # dp: stock behavior unless we're driving with all the needed state available
+    if ui_state.dp_ui_display_mode == 0 or not ui_state.started:
+      return True
+    sm = ui_state.sm
+    if not all(ui_state.received_since_started(s) and sm.alive[s] for s in ("carState", "selfdriveState")):
+      return True
+    alert_active = sm["selfdriveState"].alertStatus != log.SelfdriveState.AlertStatus.normal or \
+                   sm["selfdriveState"].alertSize == log.SelfdriveState.AlertSize.full
+    cruise = sm["carState"].cruiseState
+    return display_should_be_on(ui_state.dp_ui_display_mode, cruise.available, sm["selfdriveState"].enabled, alert_active)
 
   def _set_awake(self, on: bool):
     if on != self._awake:

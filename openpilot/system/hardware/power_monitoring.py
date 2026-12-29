@@ -115,10 +115,15 @@ class PowerMonitoring:
     should_shutdown |= offroad_time > MAX_TIME_OFFROAD_S
     should_shutdown |= low_voltage_shutdown
     should_shutdown |= (self.car_battery_capacity_uWh <= 0)
+    should_shutdown &= offroad_time > DELAY_SHUTDOWN_TIME_S
+
+    # dp: user set shutdown timer in minutes, negative is off
+    auto_shutdown_min = self.params.get("dp_dev_auto_shutdown_in", return_default=True)
+    should_shutdown |= started_seen and auto_shutdown_min >= 0 and offroad_time > auto_shutdown_min * 60
+
     should_shutdown &= not ignition
     should_shutdown &= (not self.params.get_bool("DisablePowerDown"))
     should_shutdown &= in_car
-    should_shutdown &= offroad_time > DELAY_SHUTDOWN_TIME_S
     should_shutdown |= self.params.get_bool("ForcePowerDown")
     should_shutdown &= started_seen or (now > MIN_ON_TIME_S)
     return should_shutdown
