@@ -10,8 +10,8 @@
 export GIT_LFS_SKIP_SMUDGE=1
 git clone --single-branch -b c3-backport https://github.com/nyaasen/openpilot.git dp
 cd dp
-git fetch ../dragonpilot-1.0.1-c3.bundle dp-1.0.1-c3:dp-1.0.1-c3
-git push --no-verify https://github.com/你的帳號/openpilot.git dp-1.0.1-c3
+git fetch ../dragonpilot-1.0.1-c3.bundle dp-1.0.1-c3:dpc3
+git push --no-verify https://github.com/你的帳號/openpilot.git dpc3
 ```
 
 `--no-verify` 會略過上傳模型的步驟。模型由裝置第一次開機時自動下載。
@@ -27,7 +27,7 @@ DP 0.11.1 使用 AGNOS 18.4，**不能直接安裝**這一版，在 C3 上解除
    - 螢幕全黑是正常的，完成前不要拔線。
 3. **清掉預載的官方快取**：不做的話，安裝會停在 10% 然後退回設定畫面。
    重新接電，一看到 comma logo 就連續點螢幕，直到出現 System Reset，按兩次 Confirm。
-4. **安裝**：開機後連 Wi-Fi，選 Custom Software，輸入 `happydad168/dpc3`
+4. **安裝**：開機後連 Wi-Fi，選 Custom Software，輸入 `kodipilot/dpc3`
 5. 全程保持供電和網路。左下角會顯示目前的步驟、進度和已進行時間：
    - 步驟 1：下載程式（comma 的安裝畫面，沒有步驟文字）
    - 步驟 2：更新系統 AGNOS 20.8（只寫入 boot 和 system），完成後自動重開
