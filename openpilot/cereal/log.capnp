@@ -2654,8 +2654,8 @@ struct Event {
     # DO change the name of the field and struct
     # DON'T change the ID (e.g. @107)
     # DON'T change which struct it points to
-    customReserved0 @107 :Custom.CustomReserved0;
-    customReserved1 @108 :Custom.CustomReserved1;
+    selfdriveStateExt @107 :Custom.SelfdriveStateExt;
+    pandaStateExt @108 :Custom.PandaStateExt;
     modelExt @109 :Custom.ModelExt;
     customReserved3 @110 :Custom.CustomReserved3;
     customReserved4 @111 :Custom.CustomReserved4;

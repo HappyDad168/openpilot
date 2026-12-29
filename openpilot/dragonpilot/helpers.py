@@ -2,6 +2,10 @@
 import importlib
 from enum import IntFlag
 
+from opendbc.car.structs import CarParams
+from opendbc.car.volkswagen.values import VolkswagenFlags
+from opendbc.safety import ALTERNATIVE_EXPERIENCE
+
 LAT_OFFSET_MAX_CM = 15
 LAT_OFFSET_LOOKAHEAD_M = 30.
 
@@ -29,3 +33,16 @@ def display_should_be_on(mode: int, cruise_available: bool, cruise_enabled: bool
   if alert_active:
     return True
   return {1: cruise_available, 2: cruise_enabled, 3: not cruise_available, 4: not cruise_enabled}.get(mode, True)
+
+
+def alka_supported(CP) -> bool:
+  return bool(CP.alternativeExperience & ALTERNATIVE_EXPERIENCE.ALKA)
+
+
+def set_user_options(CP, params) -> None:
+  """Options that change the car interface or the panda safety, read once per drive"""
+  mqb = len(CP.safetyConfigs) == 1 and CP.safetyConfigs[0].safetyModel == CarParams.SafetyModel.volkswagen
+  if mqb and params.get_bool("dp_lat_alka"):
+    CP.alternativeExperience |= int(ALTERNATIVE_EXPERIENCE.ALKA)
+  if mqb and params.get_bool("dp_vag_avoid_eps_lockout"):
+    CP.flags |= int(VolkswagenFlags.AVOID_EPS_LOCKOUT)

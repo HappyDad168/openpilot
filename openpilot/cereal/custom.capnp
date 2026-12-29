@@ -10,10 +10,13 @@ $Cxx.namespace("cereal");
 # DO rename the structs
 # DON'T change the identifier (e.g. @0x81c2f05a394cf4af)
 
-struct CustomReserved0 @0x81c2f05a394cf4af {
+struct SelfdriveStateExt @0x81c2f05a394cf4af {
+  alkaEnabled @0 :Bool;  # for the panda and driver monitoring
+  alkaActive @1 :Bool;   # allowed to steer
 }
 
-struct CustomReserved1 @0xaedffd8f31e7b55d {
+struct PandaStateExt @0xaedffd8f31e7b55d {
+  lateralAllowed @0 :Bool;
 }
 
 struct ModelExt @0xf35cc4560bbf6ec2 {

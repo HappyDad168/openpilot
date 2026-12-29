@@ -12,7 +12,6 @@
 #include "media/cam_isp_ife.h"
 #include "media/cam_sync.h"
 
-#include "common/hardware/hw.h"
 #include "common/util.h"
 #include "common/swaglog.h"
 #include "system/camerad/cameras/ife.h"
@@ -1054,13 +1053,6 @@ bool SpectraCamera::openSensor() {
     return false;
   }
   LOGD("-- Probing sensor %d success", cc.camera_num);
-
-  // Stock v0.10.0 comma 3 (tici / dos F4) firmware pulses all 3 FSIN lines simultaneously (0ms offset),
-  // unlike H7 firmware's 25ms staggered cabin SOF.
-  if (sensor->image_sensor == cereal::FrameData::ImageSensor::AR0231 ||
-      Hardware::get_device_type() == cereal::InitData::DeviceType::TICI) {
-    cc.staggered_sof = false;
-  }
 
   // create session
   struct cam_req_mgr_session_info session_info = {};

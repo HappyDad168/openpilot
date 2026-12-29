@@ -144,9 +144,11 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"ChestnutRetry", {CLEAR_ON_MANAGER_START | CLEAR_ON_IGNITION_ON, BOOL}},
     {"Version", {PERSISTENT, STRING}},
     {"dp_dev_auto_shutdown_in", {PERSISTENT, INT, "-5"}},
+    {"dp_lat_alka", {PERSISTENT, BOOL, "0"}},
     {"dp_lat_lca_auto_sec", {PERSISTENT, FLOAT, "0.0"}},
     {"dp_lat_lca_speed", {PERSISTENT, INT, "20"}},
     {"dp_lat_offset_cm", {PERSISTENT, INT, "0"}},
     {"dp_lat_road_edge_detection", {PERSISTENT, BOOL, "0"}},
     {"dp_ui_display_mode", {PERSISTENT, INT, "0"}},
+    {"dp_vag_avoid_eps_lockout", {PERSISTENT, BOOL, "0"}},
 };

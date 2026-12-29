@@ -4,6 +4,8 @@
 #include <bitset>
 #include <cassert>
 #include <cerrno>
+#include <cstdlib>
+#include <filesystem>
 #include <memory>
 #include <thread>
 #include <utility>
@@ -218,7 +220,23 @@ std::optional<bool> send_panda_states(PubMaster *pm, Panda *panda, bool is_onroa
   }
 
   pm->send("pandaStates", msg);
+
+  MessageBuilder ext_msg;
+  ext_msg.initEvent().initPandaStateExt().setLateralAllowed((health.flags_pkt & HEALTH_FLAG_LATERAL_ALLOWED) != 0U);
+  pm->send("pandaStateExt", ext_msg);
   return ignition_local;
+}
+
+// the comma 3 panda can't measure the input voltage, a bogus low reading shuts the device down offroad
+static int read_ina231(const std::string &file) {
+  static std::string dir;
+  if (dir.empty()) {
+    std::error_code ec;
+    for (const auto &d : std::filesystem::directory_iterator("/sys/class/hwmon", ec)) {
+      if (util::strip(util::read_file(d.path() / "name")) == "ina231") dir = d.path();
+    }
+  }
+  return dir.empty() ? 0 : std::atoi(util::read_file(dir + "/" + file).c_str());
 }
 
 void send_peripheral_state(Panda *panda, PubMaster *pm) {
@@ -235,8 +253,9 @@ void send_peripheral_state(Panda *panda, PubMaster *pm) {
   ps.setPandaType(panda->hw_type);
 
   health_t health = *health_opt;
-  ps.setVoltage(health.voltage_pkt);
-  ps.setCurrent(health.current_pkt);
+  const bool is_dos = panda->hw_type == cereal::PandaState::PandaType::DOS;
+  ps.setVoltage(is_dos ? read_ina231("in1_input") : health.voltage_pkt);
+  ps.setCurrent(is_dos ? read_ina231("curr1_input") : health.current_pkt);
 
   uint16_t fan_speed_rpm = panda->get_fan_speed();
   ps.setFanSpeedRpm(fan_speed_rpm);
@@ -244,14 +263,14 @@ void send_peripheral_state(Panda *panda, PubMaster *pm) {
   pm->send("peripheralState", msg);
 }
 
-void process_panda_state(Panda *panda, PubMaster *pm, bool engaged, bool is_onroad, bool spoofing_started) {
+void process_panda_state(Panda *panda, PubMaster *pm, bool engaged, bool alka, bool is_onroad, bool spoofing_started) {
   auto ignition_opt = send_panda_states(pm, panda, is_onroad, spoofing_started);
   if (!ignition_opt) {
     LOGE("Failed to get ignition_opt");
     return;
   }
 
-  panda->send_heartbeat(engaged);
+  panda->send_heartbeat(engaged, alka);
 }
 
 void process_peripheral_state(Panda *panda, PubMaster *pm, bool no_fan_control, bool is_onroad) {
@@ -344,14 +363,14 @@ void pandad_run(Panda *panda) {
   std::thread send_thread(can_send_thread, panda, fake_send);
 
   RateKeeper rk("pandad", 100);
-  SubMaster sm({"selfdriveState", "deviceState"});
-  PubMaster pm({"can", "pandaStates", "peripheralState"});
+  SubMaster sm({"selfdriveState", "deviceState", "selfdriveStateExt"});
+  PubMaster pm({"can", "pandaStates", "peripheralState", "pandaStateExt"});
   PandaSafety panda_safety(panda);
   bool engaged = false;
   bool is_onroad = false;
 
   // Main loop: receive CAN first, then process lower priority panda and peripheral state.
-  while (!do_exit) {
+  while (!do_exit && panda->connected()) {
     can_recv(panda, &pm);
 
     // Process peripheral state at 20 Hz
@@ -366,7 +385,8 @@ void pandad_run(Panda *panda) {
       if (sm.updated("deviceState")) {
         is_onroad = sm["deviceState"].getDeviceState().getStarted();
       }
-      process_panda_state(panda, &pm, engaged, is_onroad, spoofing_started);
+      const bool alka = sm.allAliveAndValid({"selfdriveStateExt"}) && sm["selfdriveStateExt"].getSelfdriveStateExt().getAlkaEnabled();
+      process_panda_state(panda, &pm, engaged, alka, is_onroad, spoofing_started);
       panda_safety.configureSafetyMode(is_onroad);
     }
 
@@ -387,6 +407,11 @@ void pandad_run(Panda *panda) {
     }
 
     rk.keepTime();
+  }
+
+  if (!panda->connected()) {
+    LOGE("lost panda, exiting");
+    do_exit = true;  // for the send thread
   }
 
   // Close relay on exit to prevent a fault

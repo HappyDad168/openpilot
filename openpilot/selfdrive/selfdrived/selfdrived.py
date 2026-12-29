@@ -16,6 +16,8 @@ from openpilot.common.realtime import config_realtime_process, Priority, Ratekee
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.gps import get_gps_location_service
 
+from openpilot.dragonpilot.alka import AlkaState
+from openpilot.dragonpilot.helpers import alka_supported
 from openpilot.selfdrive.car.car_events import CarEvents
 from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
 from openpilot.selfdrive.selfdrived.events import Events, ET
@@ -43,6 +45,9 @@ SafetyModel = car.CarParams.SafetyModel
 AlertLevel = log.DriverMonitoringState.AlertLevel
 MonitoringPolicy = log.DriverMonitoringState.MonitoringPolicy
 
+GearShifter = car.CarState.GearShifter
+ALKA_GEARS = (GearShifter.drive, GearShifter.sport, GearShifter.low, GearShifter.eco, GearShifter.manumatic)
+
 IGNORED_SAFETY_MODES = (SafetyModel.silent, SafetyModel.noOutput)
 
 
@@ -61,6 +66,7 @@ class SelfdriveD:
       self.CP = CP
 
     self.car_events = CarEvents(self.CP)
+    self.alka = AlkaState(alka_supported(self.CP))
 
     self.pose_calibrator = PoseCalibrator()
     self.calibrated_pose: Pose | None = None
@@ -72,7 +78,7 @@ class SelfdriveD:
     self.big_model_ready_t = 0.
 
     # Setup sockets
-    self.pm = messaging.PubMaster(['selfdriveState', 'onroadEvents'])
+    self.pm = messaging.PubMaster(['selfdriveState', 'onroadEvents', 'selfdriveStateExt'])
 
     self.gps_location_service = get_gps_location_service(self.params)
     self.gps_packets = [self.gps_location_service]
@@ -82,7 +88,7 @@ class SelfdriveD:
     # TODO: de-couple selfdrived with card/conflate on carState without introducing controls mismatches
     self.car_state_sock = messaging.sub_sock('carState', timeout=20)
 
-    ignore = self.sensor_packets + self.gps_packets + ['alertDebug', 'lateralManeuverPlan', 'modelExt']
+    ignore = self.sensor_packets + self.gps_packets + ['alertDebug', 'lateralManeuverPlan', 'modelExt', 'pandaStateExt']
     if SIMULATION:
       ignore += ['cabinCameraState', 'managerState']
     if REPLAY:
@@ -92,7 +98,7 @@ class SelfdriveD:
                                    'carOutput', 'driverMonitoringState', 'longitudinalPlan', 'deviceMotion', 'lateralDelay',
                                    'managerState', 'vehicleParameters', 'radarState', 'lateralTorqueParameters',
                                    'controlsState', 'carControl', 'driverAssistance', 'alertDebug', 'userBookmark',
-                                   'lateralManeuverPlan', 'modelExt'] + \
+                                   'lateralManeuverPlan', 'modelExt', 'pandaStateExt'] + \
                                    self.camera_packets + self.sensor_packets + self.gps_packets,
                                   ignore_alive=ignore, ignore_avg_freq=ignore,
                                   ignore_valid=ignore, frequency=int(1/DT_CTRL))
@@ -522,6 +528,23 @@ class SelfdriveD:
 
     return CS
 
+  def update_alka(self, CS):
+    # dp: runs next to the regular engagement, so that steering carries on after a brake press
+    dm_red = self.sm['driverMonitoringState'].alertLevel == AlertLevel.three
+    driver_input = CS.brakePressed or CS.steeringPressed or (CS.gasPressed and not self.CS_prev.gasPressed)
+    lateral_allowed = self.sm['pandaStateExt'].lateralAllowed and self.sm.alive['pandaStateExt']
+    mismatch = self.alka.update(self.events, CS.canValid and CS.cruiseState.available, CS.gearShifter in ALKA_GEARS, CS.parkingBrake,
+                                dm_red, driver_input, lateral_allowed, CS.vEgo)
+    if mismatch:
+      self.events.add(EventName.controlsMismatch)
+    if not self.enabled:
+      self.state_machine.current_alert_types += [t for t in self.alka.alert_types if t not in self.state_machine.current_alert_types]
+
+    msg = messaging.new_message('selfdriveStateExt', valid=True)
+    msg.selfdriveStateExt.alkaEnabled = self.alka.enabled
+    msg.selfdriveStateExt.alkaActive = self.alka.active
+    self.pm.send('selfdriveStateExt', msg)
+
   def update_alerts(self, CS):
     clear_event_types = set()
     if ET.WARNING not in self.state_machine.current_alert_types:
@@ -529,9 +552,10 @@ class SelfdriveD:
     if self.enabled:
       clear_event_types.add(ET.NO_ENTRY)
 
+    soft_disable_timer = self.state_machine.soft_disable_timer if self.enabled else max(self.state_machine.soft_disable_timer, self.alka.soft_disable_timer)
     pers = LONGITUDINAL_PERSONALITY_MAP[self.personality]
     alerts = self.events.create_alerts(self.state_machine.current_alert_types, [self.CP, CS, self.sm, self.is_metric,
-                                                                                self.state_machine.soft_disable_timer, pers])
+                                                                                soft_disable_timer, pers])
     self.AM.add_many(self.sm.frame, alerts)
     self.AM.process_alerts(self.sm.frame, clear_event_types)
 
@@ -569,6 +593,7 @@ class SelfdriveD:
     self.update_events(CS)
     if not self.CP.passive and self.initialized:
       self.enabled, self.active = self.state_machine.update(self.events)
+    self.update_alka(CS)
     self.update_alerts(CS)
 
     self.publish_selfdriveState(CS)

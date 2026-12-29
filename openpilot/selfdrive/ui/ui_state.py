@@ -77,6 +77,7 @@ class UIState:
         "vehicleParameters",
         "testJoystick",
         "rawAudioData",
+        "selfdriveStateExt",
       ]
     )
 
@@ -138,6 +139,10 @@ class UIState:
   @property
   def engaged(self) -> bool:
     return self.started and self.sm["selfdriveState"].enabled
+
+  @property
+  def alka_active(self) -> bool:
+    return self.started and self.sm["selfdriveStateExt"].alkaActive
 
   def is_onroad(self) -> bool:
     return self.started

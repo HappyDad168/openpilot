@@ -10,7 +10,9 @@ def dmonitoringd_thread():
 
   params = Params()
   pm = messaging.PubMaster(['driverMonitoringState'])
-  sm = messaging.SubMaster(['driverStateV2', 'extrinsicsCalibration', 'carState', 'selfdriveState', 'modelV2'], poll='driverStateV2')
+  # dp: selfdriveStateExt is from selfdrived, whose liveness is already checked
+  sm = messaging.SubMaster(['driverStateV2', 'extrinsicsCalibration', 'carState', 'selfdriveState', 'modelV2', 'selfdriveStateExt'], poll='driverStateV2',
+                           ignore_alive=['selfdriveStateExt'], ignore_avg_freq=['selfdriveStateExt'], ignore_valid=['selfdriveStateExt'])
 
   DM = DriverMonitoring(rhd_saved=params.get_bool("IsRhdDetected"), always_on=params.get_bool("AlwaysOnDM"))
   demo_mode=False
