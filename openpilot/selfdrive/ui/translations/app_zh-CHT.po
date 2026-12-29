@@ -955,6 +955,50 @@ msgid "All"
 msgstr "全部"
 
 #: openpilot/dragonpilot/settings.py
+msgid "ALKA: Pause While Braking"
+msgstr "ALKA：踩煞車時暫停"
+
+#: openpilot/dragonpilot/settings.py
+msgid "ALKA stops steering while you press the brake, and steers again shortly after you release it."
+msgstr "踩下煞車時 ALKA 暫停轉向，放開煞車後很快會恢復轉向。"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Pause Steering With Turn Signal Below"
+msgstr "打方向燈暫停轉向（低於此車速）"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Below this speed, stop steering when you use the turn signal, for turning at intersections. Steering stays paused until the signal is off. Speed control is not affected. Lane changes are not assisted while paused."
+msgstr "低於此車速時，打方向燈就暫停轉向，方便在路口轉彎。方向燈關掉後才會恢復轉向。不影響車速控制。暫停期間不會輔助變換車道。"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Lead Car Moved Alert"
+msgstr "前車起步提醒"
+
+#: openpilot/dragonpilot/settings.py
+msgid "When you are stopped behind a car and it drives off, play a sound and show a message. Not used while cruise is engaged. Always check for yourself that the way is clear."
+msgstr "停在前車後方，前車開走時會發出提示音並顯示訊息。巡航啟用時不會提醒。起步前請自行確認前方安全。"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Standstill Timer"
+msgstr "停車計時"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Show how long the car has been standing still."
+msgstr "顯示車子已經停了多久。"
+
+#: openpilot/dragonpilot/onroad_ui.py
+msgid "Turn signal: steering paused"
+msgstr "打方向燈：轉向已暫停"
+
+#: openpilot/dragonpilot/onroad_ui.py
+msgid "Stopped {}"
+msgstr "已停車 {}"
+
+#: openpilot/dragonpilot/onroad_ui.py
+msgid "Lead Car Has Moved"
+msgstr "前車已起步"
+
+#: openpilot/dragonpilot/settings.py
 msgid "Rainbow Path"
 msgstr "彩虹路徑"
 

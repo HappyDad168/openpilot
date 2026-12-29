@@ -7,11 +7,14 @@ SOFT_DISABLE_TIME = 3.  # seconds, like openpilot
 START_DELAY = 0.5  # the panda gets the heartbeat at 10 Hz, only steer once it has it
 PANDA_MISMATCH_TIME = 0.5
 PANDA_MISMATCH_MIN_SPEED = 1.  # m/s
+BRAKE_RESUME_DELAY = 0.5  # seconds, after the brake is released
 
 
 class AlkaState:
-  def __init__(self, supported: bool):
+  def __init__(self, supported: bool, pause_on_brake: bool = False):
     self.supported = supported
+    self.pause_on_brake = pause_on_brake
+    self._brake_frames = 0
     self.enabled = False  # goes to the panda and driver monitoring
     self.active = False   # allowed to steer
     self.soft_disable_timer = 0
@@ -26,7 +29,7 @@ class AlkaState:
     self.soft_disable_timer = 0
 
   def update(self, events, main_on: bool, gear_ok: bool, parking_brake: bool, dm_red: bool, driver_input: bool,
-             panda_lateral_allowed: bool, v_ego: float) -> bool:
+             panda_lateral_allowed: bool, v_ego: float, braking: bool = False) -> bool:
     """Returns True if the panda disagrees with us, so that the caller can raise the matching event."""
     self.alert_types = []
     mismatch = False
@@ -77,7 +80,12 @@ class AlkaState:
       self._enabled_frames = 0
       self._mismatch_frames = 0
     self._enabled_frames += int(self.enabled)
-    self.active = self.enabled and self._enabled_frames * DT_CTRL >= START_DELAY
+    # only a pause: the panda and driver monitoring still see it as enabled
+    if self.pause_on_brake and braking:
+      self._brake_frames = round(BRAKE_RESUME_DELAY / DT_CTRL)
+    elif self._brake_frames > 0:
+      self._brake_frames -= 1
+    self.active = self.enabled and self._enabled_frames * DT_CTRL >= START_DELAY and self._brake_frames == 0
     if self.active:
       self.alert_types.append(ET.WARNING)
     return mismatch

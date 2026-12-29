@@ -3,7 +3,7 @@ import raylib_nb as rl
 from openpilot.cereal import log
 from openpilot.cereal.visionipc import VisionStreamType
 from openpilot.selfdrive.ui import UI_BORDER_SIZE
-from openpilot.dragonpilot.onroad_ui import SideIndicators
+from openpilot.dragonpilot.onroad_ui import SideIndicators, StatusText, steering_paused_by_blinker
 from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus
 from openpilot.selfdrive.ui.onroad.alert_renderer import AlertRenderer
 from openpilot.selfdrive.ui.onroad.driver_state import DriverStateRenderer
@@ -50,6 +50,7 @@ class AugmentedRoadView(CameraView):
     self.alert_renderer = AlertRenderer()
     self.driver_state_renderer = DriverStateRenderer()
     self._side_indicators = SideIndicators()
+    self._status_text = StatusText()
 
   def _render(self, rect):
     # Only render when system is started to avoid invalid data access
@@ -86,6 +87,7 @@ class AugmentedRoadView(CameraView):
     hide_hud = 0. < ui_state.dp_ui_hide_hud_speed < ui_state.sm['carState'].vEgo
     if not hide_hud:
       self._hud_renderer.render(self._content_rect)
+    self._status_text.render(self._content_rect)
     self.alert_renderer.render(self._content_rect)
     if not hide_hud:
       self.driver_state_renderer.render(self._content_rect)
@@ -111,7 +113,9 @@ class AugmentedRoadView(CameraView):
     rl.draw_rectangle_lines_ex(rect, UI_BORDER_SIZE, rl.BLACK)
     border_roundness = 0.12
     border_color = BORDER_COLORS.get(ui_state.status, BORDER_COLORS[UIStatus.DISENGAGED])
-    if ui_state.alka_active and ui_state.status == UIStatus.DISENGAGED:
+    if steering_paused_by_blinker():
+      border_color = BORDER_COLORS[UIStatus.OVERRIDE]
+    elif ui_state.alka_active and ui_state.status == UIStatus.DISENGAGED:
       border_color = ALKA_BORDER_COLOR
     border_rect = rl.Rectangle(rect.x + UI_BORDER_SIZE, rect.y + UI_BORDER_SIZE,
                                rect.width - 2 * UI_BORDER_SIZE, rect.height - 2 * UI_BORDER_SIZE)

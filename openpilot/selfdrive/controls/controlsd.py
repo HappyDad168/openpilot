@@ -9,6 +9,7 @@ from openpilot.common.constants import CV
 from openpilot.common.params import Params
 from openpilot.common.realtime import config_realtime_process, DT_CTRL, Priority, Ratekeeper
 from openpilot.common.swaglog import cloudlog
+from openpilot.dragonpilot.blinker_pause import BlinkerPause
 
 from opendbc.car.car_helpers import interfaces
 from opendbc.car.vehicle_model import VehicleModel
@@ -44,6 +45,7 @@ class Controls:
     self.pm = messaging.PubMaster(['carControl', 'controlsState'])
 
     self.steer_limited_by_safety = False
+    self.blinker_pause = BlinkerPause(self.params.get("dp_lat_blinker_pause_kph", return_default=True))
     self.curvature = 0.0
     self.desired_curvature = 0.0
 
@@ -102,7 +104,9 @@ class Controls:
 
     # Check which actuators can be enabled
     standstill = abs(CS.vEgo) <= max(self.CP.minSteerSpeed, 0.3) or CS.standstill
-    CC.latActive = self.lateral_requested() and not CS.steerFaultTemporary and not CS.steerFaultPermanent and \
+    lane_changing = model_v2.meta.laneChangeState in (LaneChangeState.laneChangeStarting, LaneChangeState.laneChangeFinishing)
+    blinker_pause = self.blinker_pause.update(CS.leftBlinker, CS.rightBlinker, CS.vEgo, lane_changing)
+    CC.latActive = self.lateral_requested() and not blinker_pause and not CS.steerFaultTemporary and not CS.steerFaultPermanent and \
                    (not standstill or self.CP.steerAtStandstill)
     CC.longActive = CC.enabled and not any(e.overrideLongitudinal for e in self.sm['onroadEvents']) and self.CP.openpilotLongitudinalControl
 

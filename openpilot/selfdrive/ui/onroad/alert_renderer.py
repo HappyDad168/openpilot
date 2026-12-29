@@ -102,6 +102,8 @@ def get_alert(sm: messaging.SubMaster) -> Alert | None:
     return None
 
   # Return current alert
+  if ss.alertType == "leadDeparted/permanent":  # dp: ours is translated
+    return Alert(text1=tr("Lead Car Has Moved"), size=ss.alertSize.raw, status=ss.alertStatus.raw, alert_type=ss.alertType)
   return Alert(text1=ss.alertText1, text2=ss.alertText2, size=ss.alertSize.raw, status=ss.alertStatus.raw,
                visual_alert=ss.alertHudVisual, alert_type=ss.alertType)
 

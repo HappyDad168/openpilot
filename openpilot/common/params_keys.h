@@ -150,6 +150,8 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"dp_dev_disable_connect", {PERSISTENT, BOOL, "0"}},
     {"dp_dev_tethering", {PERSISTENT, BOOL, "0"}},
     {"dp_lat_alka", {PERSISTENT, BOOL, "0"}},
+    {"dp_lat_alka_brake_pause", {PERSISTENT, BOOL, "0"}},
+    {"dp_lat_blinker_pause_kph", {PERSISTENT, INT, "0"}},
     {"dp_lat_lca_auto_sec", {PERSISTENT, FLOAT, "0.0"}},
     {"dp_lat_lca_speed", {PERSISTENT, INT, "20"}},
     {"dp_lat_offset_cm", {PERSISTENT, INT, "0"}},
@@ -160,6 +162,8 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"dp_ui_display_mode", {PERSISTENT, INT, "0"}},
     {"dp_ui_hide_hud_speed_kph", {PERSISTENT, INT, "0"}},
     {"dp_ui_lead", {PERSISTENT, INT, "0"}},
+    {"dp_ui_lead_depart_alert", {PERSISTENT, BOOL, "0"}},
     {"dp_ui_rainbow", {PERSISTENT, BOOL, "0"}},
+    {"dp_ui_standstill_timer", {PERSISTENT, BOOL, "0"}},
     {"dp_vag_avoid_eps_lockout", {PERSISTENT, BOOL, "0"}},
 };

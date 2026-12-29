@@ -5,8 +5,12 @@ import raylib_nb as rl
 
 from openpilot.dragonpilot.onroad_info import indicator_color
 from openpilot.system.ui.lib.application import FontWeight, gui_app
+from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.lib.polygon import Gradient
 from openpilot.system.ui.lib.text_measure import measure_text_cached
+
+STATUS_TEXT_Y = 360  # below the speed
+STANDSTILL_TIMER_MIN = 3.  # s
 
 RAINBOW_SAMPLES = 20
 RAINBOW_REPEATS = 3
@@ -41,3 +45,34 @@ class SideIndicators:
     for x, blinker, blind_spot in ((rect.x, CS.leftBlinker, CS.leftBlindspot), (rect.x + rect.width - border, CS.rightBlinker, CS.rightBlindspot)):
       if (color := indicator_color(blinker, blind_spot, rl.get_time())) is not None:
         rl.draw_rectangle(int(x), int(rect.y + 4 * border), border, int(rect.height - 8 * border), color)
+
+
+def steering_paused_by_blinker() -> bool:
+  """Would be steering, but lets go for the turn signal"""
+  from openpilot.selfdrive.ui.ui_state import ui_state
+  sm = ui_state.sm
+  CS = sm['carState']
+  return ui_state.dp_lat_blinker_pause and (sm['selfdriveState'].enabled or ui_state.alka_active) and not sm['carControl'].latActive and \
+    CS.leftBlinker != CS.rightBlinker and not CS.standstill
+
+
+class StatusText:
+  """One line below the speed: steering paused, or how long the car has been standing still"""
+  def __init__(self):
+    self._stopped_at: float | None = None
+
+  def text(self, now: float) -> str:
+    from openpilot.selfdrive.ui.ui_state import ui_state
+    if not ui_state.sm['carState'].standstill or not ui_state.received_since_started('carState'):
+      self._stopped_at = None
+      return tr("Turn signal: steering paused") if steering_paused_by_blinker() else ""
+    if self._stopped_at is None:
+      self._stopped_at = now
+    stopped = now - self._stopped_at
+    if not ui_state.dp_ui_standstill_timer or stopped < STANDSTILL_TIMER_MIN:
+      return ""
+    return tr("Stopped {}").format(f"{int(stopped) // 60}:{int(stopped) % 60:02}")
+
+  def render(self, rect: rl.Rectangle) -> None:
+    if text := self.text(rl.get_time()):
+      draw_centered_text(text, rect.x + rect.width / 2, rect.y + STATUS_TEXT_Y, 60)

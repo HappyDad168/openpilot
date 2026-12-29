@@ -69,6 +69,12 @@ SETTINGS = (
     Option("dp_lat_alka", tr_noop("Always-On Lane Keeping (ALKA)"),
            tr_noop("Keep steering while ACC main is on, even when cruise is not engaged, and while braking. " +
                    "Turn it off with the ACC main switch. Driver monitoring still applies."), available=lambda ctx: is_mqb(ctx.CP)),
+    Option("dp_lat_alka_brake_pause", tr_noop("ALKA: Pause While Braking"),
+           tr_noop("ALKA stops steering while you press the brake, and steers again shortly after you release it."), available=lambda ctx: is_mqb(ctx.CP)),
+    Option("dp_lat_blinker_pause_kph", tr_noop("Pause Steering With Turn Signal Below"),
+           tr_noop("Below this speed, stop steering when you use the turn signal, for turning at intersections. " +
+                   "Steering stays paused until the signal is off. Speed control is not affected. Lane changes are not assisted while paused."),
+           values=tuple(range(0, 65, 5)), text=_hud_speed),
     Option("dp_vag_avoid_eps_lockout", tr_noop("Avoid EPS Lockout"),
            tr_noop("Lower the maximum steering torque slightly below 14 km/h, for cars whose power steering faults at low speed."),
            available=lambda ctx: is_mqb(ctx.CP)),
@@ -106,6 +112,10 @@ SETTINGS = (
     Option("dp_ui_lead", tr_noop("Lead Car Info"),
            tr_noop("Show the speed, distance and time gap of the car ahead, the raw radar points, or both."),
            **choices(tr_noop("Off"), tr_noop("Lead"), tr_noop("Radar"), tr_noop("All")), offroad_only=False),
+    Option("dp_ui_lead_depart_alert", tr_noop("Lead Car Moved Alert"),
+           tr_noop("When you are stopped behind a car and it drives off, play a sound and show a message. Not used while cruise is engaged. " +
+                   "Always check for yourself that the way is clear."), offroad_only=False),
+    Option("dp_ui_standstill_timer", tr_noop("Standstill Timer"), tr_noop("Show how long the car has been standing still."), offroad_only=False),
     Option("dp_ui_rainbow", tr_noop("Rainbow Path"), tr_noop("Draw the driving path as a moving rainbow."), offroad_only=False),
   )),
   Section(tr_noop("Device"), (
