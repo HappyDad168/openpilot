@@ -1,6 +1,6 @@
 # dragonpilot 功能 × openpilot 1.0.1（comma 3）
 
-基底：nyaasen/openpilot `c3-backport`（c11a69fb3，openpilot 1.0.1）。非官方版本，**只在電腦上測過，還沒有在 C3 或車上跑過**。
+基底：nyaasen/openpilot `c3-backport`（c11a69fb3，openpilot 1.0.1）。非官方版本，**目前只在一台 Kodiaq 的 C3 上跑過（`dpc3`），仍在測試；`dpc3-next` 還沒有上車測試過**。
 
 ## 1. 放到你的 GitHub
 
