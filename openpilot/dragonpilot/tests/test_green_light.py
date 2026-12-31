@@ -18,7 +18,7 @@ class TestGreenLight(OpenpilotTestCase):
     return sum(light.update(waiting, lead, speed) for _ in range(round(seconds / DT_CTRL)))
 
   def test_param(self):
-    assert Params().get("dp_ui_green_light_alert", return_default=True) is False
+    assert Params().get("dp_ui_green_light_alert", return_default=True) is True
 
   def test_alert_once(self):
     light = GreenLight()
