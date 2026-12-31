@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from opendbc.car.structs import CarParams
+from openpilot.dragonpilot.curve_slowdown import LAT_ACCELS
 from openpilot.dragonpilot.helpers import LAT_OFFSET_MAX_CM, has_bsm
 from openpilot.system.ui.lib.multilang import tr, tr_noop
 
@@ -97,6 +98,11 @@ SETTINGS = (
     Option("dp_lon_apm", tr_noop("Adaptive Personality Mode (APM)"),
            tr_noop("Follow with the aggressive personality below 60 km/h, and go back to your personality above 70 km/h."),
            available=lambda ctx: ctx.has_longitudinal_control),
+    Option("dp_lon_curve_lat_accel", tr_noop("Slow Down for Curves"),
+           tr_noop("Brake gently before a curve, to a speed at which the car can still steer through it. The number is the sideways acceleration " +
+                   "in m/s2: lower is slower. Start with 1.1. Only while openpilot controls the speed. A sharp curve may be seen too late, " +
+                   "so always be ready to brake."),
+           values=(0., *LAT_ACCELS), text=lambda v, ctx: tr("Off") if v == 0 else f"{v:.1f}", available=lambda ctx: ctx.has_longitudinal_control),
     Option("dp_lon_ext_radar", tr_noop("Use External Radar"),
            tr_noop("Only for cars with the add-on radar wired to the harness. Vision is used while the radar sends nothing."),
            available=lambda ctx: ctx.CP is not None),

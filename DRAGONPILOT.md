@@ -64,6 +64,10 @@ DP 0.11.1 使用 AGNOS 18.4，**不能直接安裝**這一版，在 C3 上解除
 - **ALKA：踩煞車時暫停**（選項，預設關閉）：踩煞車時 ALKA 不轉向，放開約半秒後恢復。
 - **打方向燈暫停轉向**（選項，預設關閉）：低於設定車速時打方向燈就不轉向，巡航中也適用，車速控制不受影響。要等方向燈關掉約一秒後才恢復，途中加速也不會提早恢復。
 - **前車起步提醒**（選項，預設關閉）：只看前車，不看紅綠燈和行人。
+- **彎道減速**（選項 1.1／1.3／1.5，預設關閉，下次發車生效）：在彎道前先煞車，減到車子還轉得過去的速度。數字是側向加速度（m/s²），越小越慢，建議先用 1.1。
+  - 要開啟 alpha longitudinal 並啟用巡航才有作用；踩油門時不作用。
+  - 煞車最多 1.2 m/s²，不會因彎道減到 15 km/h 以下，變換車道時不作用。
+  - 急彎可能太晚才看到，請隨時準備自己煞車。
 - **alpha longitudinal**：由 openpilot 控制油門煞車，原廠的自動緊急煞車可能因此失效。
 - **提示音「關閉」**：連「立即接管」警告都不會響。
 - **Dashy**：沒有密碼，同一個網路的人都能看到錄影並改設定。請只在自己的熱點使用。
@@ -73,3 +77,5 @@ DP 0.11.1 使用 AGNOS 18.4，**不能直接安裝**這一版，在 C3 上解除
 
 `openpilot/dragonpilot/` 內的 dragonpilot 衍生程式**僅限非商業用途**（見該目錄 `LICENSE.md`）。
 This project uses software from Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring permission for use.（見 `LICENSE.sunnypilot.md`）
+
+彎道減速的作法參考 [henryopen/openpilot](https://github.com/henryopen/openpilot) 的 `curve_speed.py` 第二版（MIT 授權，Copyright (c) 2018, Comma.ai, Inc.），程式為本版重寫，沒有使用該檔案中來自 sunnypilot 的部分。

@@ -17,7 +17,8 @@ def main():
   cloudlog.info("plannerd got CarParams: %s", CP.brand)
 
   ldw = LaneDepartureWarning()
-  longitudinal_planner = LongitudinalPlanner(CP, acm=params.get_bool("dp_lon_acm"), apm=params.get_bool("dp_lon_apm"))
+  longitudinal_planner = LongitudinalPlanner(CP, acm=params.get_bool("dp_lon_acm"), apm=params.get_bool("dp_lon_apm"),
+                                             curve_lat_accel=params.get("dp_lon_curve_lat_accel", return_default=True))
   pm = messaging.PubMaster(['longitudinalPlan', 'driverAssistance'])
   sm = messaging.SubMaster(['carControl', 'carState', 'controlsState', 'radarState', 'modelV2', 'selfdriveState', 'vehicleParameters'],
                            poll='modelV2')

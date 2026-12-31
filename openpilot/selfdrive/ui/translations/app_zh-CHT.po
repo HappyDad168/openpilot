@@ -1113,3 +1113,11 @@ msgstr "<b>警告：此車的 openpilot 縱向控制仍處於 Alpha 測試階段
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "<b>Turn the car off, ignition included, to change this setting.</b> Changing it with the ignition on can make the car report a cruise fault, which disables cruise control until the car has been off for a while."
 msgstr "<b>請先關閉車輛電源（包含紅火）再切換。</b>在車子有電時切換，可能會讓車輛回報巡航故障，需要熄火一段時間後巡航才會恢復。"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Slow Down for Curves"
+msgstr "彎道減速"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Brake gently before a curve, to a speed at which the car can still steer through it. The number is the sideways acceleration in m/s2: lower is slower. Start with 1.1. Only while openpilot controls the speed. A sharp curve may be seen too late, so always be ready to brake."
+msgstr "進入彎道前先緩緩煞車，減到車子還轉得過去的速度。數字是側向加速度（m/s2），越小過彎越慢，建議先用1.1。只在openpilot控制車速時有作用。急彎可能太晚才看到，請隨時準備煞車。"

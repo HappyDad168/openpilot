@@ -17,6 +17,7 @@ from openpilot.selfdrive.car.cruise import V_CRUISE_MAX, V_CRUISE_UNSET
 from openpilot.common.swaglog import cloudlog
 from openpilot.dragonpilot.acm import ACM
 from openpilot.dragonpilot.apm import APM
+from openpilot.dragonpilot.curve_slowdown import from_param as curve_slowdown_from_param
 
 J_CRUISE_VALS = [1.6, 1.2, 0.8, 0.6]
 J_CRUISE_BP = [0., 10.0, 25., 40.]
@@ -34,10 +35,11 @@ def get_cruise_accel(v_cruise, v_ego, a_cruise_prev, a_target_prev, dt, a_min=A_
 
 
 class LongitudinalPlanner:
-  def __init__(self, CP, init_v=0.0, init_a=0.0, dt=DT_MDL, acm=False, apm=False):
+  def __init__(self, CP, init_v=0.0, init_a=0.0, dt=DT_MDL, acm=False, apm=False, curve_lat_accel=0.):
     self.CP = CP
     self.acm = ACM(dt) if acm and CP.openpilotLongitudinalControl else None
     self.apm = APM() if apm and CP.openpilotLongitudinalControl else None
+    self.curve_slowdown = curve_slowdown_from_param(curve_lat_accel) if CP.openpilotLongitudinalControl else None
     self.mpc = LongitudinalMpc(dt=dt)
     self.fcw = False
     self.dt = dt
@@ -79,6 +81,8 @@ class LongitudinalPlanner:
       self.a_cruise = self.output_a_target
       self.accel_boost.reset()
       self.curve_speed.reset()
+      if self.curve_slowdown is not None:
+        self.curve_slowdown.reset()
 
     # Prevent divergence, smooth in current v_ego
     self.v_desired_filter.x = max(0.0, self.v_desired_filter.update(v_ego))
@@ -126,6 +130,9 @@ class LongitudinalPlanner:
                   (output_a_target_e2e, LongitudinalPlanSource.e2e, output_should_stop_e2e)]
 
     output_a_target, self.mpc.source, _ = min(candidates, key=lambda c: c[0])
+    if self.curve_slowdown is not None and not reset_state:  # only ever lowers it
+      output_a_target = min(output_a_target, self.curve_slowdown.update(sm['modelV2'], v_ego, sm['controlsState'].curvature,
+                                                                        sm['vehicleParameters'].roll, a_prev))
     self.output_should_stop = any(should_stop for _, _, should_stop in candidates)
     self.output_a_target = np.clip(output_a_target, ACCEL_MIN, ACCEL_MAX)
 
