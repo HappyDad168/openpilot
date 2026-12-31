@@ -234,6 +234,32 @@ class TestSoundd(OpenpilotTestCase):
         s.current_alert, s.current_sound_frame = AudibleAlert.none, 0
 
 
+class TestDefaults(OpenpilotTestCase):
+  def test_new_install(self):
+    params = Params()
+    for key, value in (("dp_vag_avoid_eps_lockout", True), ("dp_lat_road_edge_detection", True), ("dp_lon_acm", True), ("dp_lon_apm", True),
+                       ("dp_ui_display_mode", 4), ("dp_ui_hide_hud_speed_kph", 30), ("dp_dev_disable_connect", True)):
+      assert params.get_default_value(key) == value, key
+      values = OPTIONS[key].values
+      assert values is None or value in values, key
+    # these change how the car steers and brakes, the driver has to turn them on
+    assert params.get_default_value("dp_lat_alka") is False
+    assert params.get_default_value("AlphaLongitudinalEnabled") is None
+
+  def test_update_keeps_settings(self):
+    from openpilot.system.manager import manager
+    mocker = self._fixture("mocker")
+    for name in ("save_bootlog", "register"):
+      mocker.patch.object(manager, name, return_value="test")
+    params = Params()
+    params.put("dp_ui_display_mode", 0, block=True)
+    params.put_bool("dp_dev_disable_connect", False, block=True)
+    manager.manager_init()
+    assert params.get("dp_ui_display_mode") == 0 and params.get("dp_dev_disable_connect") is False
+    assert params.get("dp_ui_hide_hud_speed_kph") == 30 and params.get("dp_lon_acm") is True  # not stored before
+    assert params.get("AlphaLongitudinalEnabled") is None
+
+
 class TestProcesses(OpenpilotTestCase):
   def test_connect_and_dashy(self):
     from openpilot.system.manager.process_config import managed_processes

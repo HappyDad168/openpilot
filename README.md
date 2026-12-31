@@ -1,11 +1,11 @@
 > [!IMPORTANT]
 > **非官方版本**，以 openpilot 1.0.1 為基礎，採用 [nyaasen 的 comma 3 移植](https://github.com/nyaasen/openpilot/tree/c3-backport)，並加入移植自 dragonpilot 0.11.1 的部分功能。與 comma.ai、dragonpilot、sunnypilot 官方無關，僅限非商業用途。問題請勿回報給原作者。
 >
-> **目前只在一台 Kodiaq 上跑過（`dpc3`），仍在測試；`dpc3-next` 還沒有上車測試過。** 安裝方式與注意事項見 [DRAGONPILOT.md](DRAGONPILOT.md)。
+> **目前只在一台 Kodiaq 上路測過（`dpc3` 和 `dpc3-next`），仍在測試。** 安裝方式與注意事項見 [DRAGONPILOT.md](DRAGONPILOT.md)。
 >
 > **Unofficial build** based on openpilot 1.0.1, using [nyaasen's comma 3 backport](https://github.com/nyaasen/openpilot/tree/c3-backport), with selected features ported from dragonpilot 0.11.1. Not affiliated with comma.ai, dragonpilot or sunnypilot. Non-commercial use only. Please don't report issues to the original authors.
 >
-> **So far it has only run on one Kodiaq (`dpc3`) and is still being tested; `dpc3-next` has not been tested in a car yet.** See [DRAGONPILOT.md](DRAGONPILOT.md) (in Chinese) for installation and precautions.
+> **So far it has only been driven on one Kodiaq (`dpc3` and `dpc3-next`) and is still being tested.** See [DRAGONPILOT.md](DRAGONPILOT.md) (in Chinese) for installation and precautions.
 >
 > This project uses software from Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring permission for use.
 >
