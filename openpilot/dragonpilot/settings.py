@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from opendbc.car.structs import CarParams
+from openpilot.dragonpilot.curve_slowdown import LAT_ACCELS
 from openpilot.dragonpilot.helpers import LAT_OFFSET_MAX_CM, has_bsm
 from openpilot.system.ui.lib.multilang import tr, tr_noop
 
@@ -97,6 +98,11 @@ SETTINGS = (
     Option("dp_lon_apm", tr_noop("Adaptive Personality Mode (APM)"),
            tr_noop("Follow with the aggressive personality below 60 km/h, and go back to your personality above 70 km/h."),
            available=lambda ctx: ctx.has_longitudinal_control),
+    Option("dp_lon_curve_lat_accel", tr_noop("Slow Down for Curves"),
+           tr_noop("Brake gently before a curve, to a speed at which the car can still steer through it. The number is the sideways acceleration " +
+                   "in m/s2: lower is slower. Start with 1.1. Only while openpilot controls the speed. A sharp curve may be seen too late, " +
+                   "so always be ready to brake."),
+           values=(0., *LAT_ACCELS), text=lambda v, ctx: tr("Off") if v == 0 else f"{v:.1f}", available=lambda ctx: ctx.has_longitudinal_control),
     Option("dp_lon_ext_radar", tr_noop("Use External Radar"),
            tr_noop("Only for cars with the add-on radar wired to the harness. Vision is used while the radar sends nothing."),
            available=lambda ctx: ctx.CP is not None),
@@ -115,6 +121,10 @@ SETTINGS = (
     Option("dp_ui_lead_depart_alert", tr_noop("Lead Car Moved Alert"),
            tr_noop("When you are stopped behind a car and it drives off, play a sound and show a message. Not used while cruise is engaged. " +
                    "Always check for yourself that the way is clear."), offroad_only=False),
+    Option("dp_ui_green_light_alert", tr_noop("Time to Go Alert (No Car Ahead)"),
+           tr_noop("When you are stopped with no car ahead and the driving model wants to go, play a sound and show a message. " +
+                   "It does not see the color of the light: it can be early, or miss it. Not used while cruise is engaged. Always check the light yourself."),
+           offroad_only=False),
     Option("dp_ui_standstill_timer", tr_noop("Standstill Timer"), tr_noop("Show how long the car has been standing still."), offroad_only=False),
     Option("dp_ui_vehicle_info", tr_noop("Vehicle Info"),
            tr_noop("Show what the car reports about itself on the driving screen, such as the gearbox oil temperature. " +
