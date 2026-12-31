@@ -1,4 +1,5 @@
 import math
+import multiprocessing
 import re
 import subprocess
 import sys
@@ -151,6 +152,23 @@ class FakeState:
     return True
 
 
+def draw_all():
+  """every gauge with normal, extreme and missing values"""
+  nan = float("nan")
+  infos = ({}, {"intakeVacuum": nan, "engineRpmLimit": nan, "tankCapacity": nan, "lowFuel": nan}, {"engineRpmLimit": 8000., "lowFuel": 0.})
+  module.voltage_history.add(14., time.monotonic() - 1)
+  module.voltage_history.add(14.1, time.monotonic())
+  gui_app.init_window("test")
+  for g in module.GAUGES:
+    for value in (-100., 0., 5., 1e4):
+      for info in infos:
+        reading = module.Reading(value, value, SimpleNamespace(**(VALUES | info)))
+        module.draw_gauge(g, reading, 500., 500., False)
+        if g.draw_small is not None:
+          module.draw_gauge(g, reading, 500., 500., True)
+  gui_app.close()
+
+
 class TestGauges(OpenpilotTestCase):
   RECT = rl.Rectangle(30, 30, 2100, 1020)
 
@@ -179,22 +197,15 @@ class TestGauges(OpenpilotTestCase):
       assert module.rpm_red(limit) == red
 
   def test_draws(self):
-    """every gauge with normal, extreme and missing values"""
-    nan = float("nan")
-    infos = ({}, {"intakeVacuum": nan, "engineRpmLimit": nan, "tankCapacity": nan, "lowFuel": nan}, {"engineRpmLimit": 8000., "lowFuel": 0.})
-    module.voltage_history.add(14., time.monotonic() - 1)
-    module.voltage_history.add(14.1, time.monotonic())
-    gui_app.init_window("test")
+    # in its own process: a window changes how a process reacts to signals, and the tests share theirs
+    p = multiprocessing.get_context("spawn").Process(target=draw_all)
+    p.start()
+    p.join(60)
     try:
-      for g in module.GAUGES:
-        for value in (-100., 0., 5., 1e4):
-          for info in infos:
-            reading = module.Reading(value, value, SimpleNamespace(**(VALUES | info)))
-            module.draw_gauge(g, reading, 500., 500., False)
-            if g.draw_small is not None:
-              module.draw_gauge(g, reading, 500., 500., True)
+      assert p.exitcode == 0
     finally:
-      gui_app.close()
+      p.kill()
+      p.join()
 
   def test_small_and_page(self):
     gauges = module.Gauges()
