@@ -80,7 +80,7 @@ def in_curve(road, x, i=0):
 
 class TestCurveSlowdown(OpenpilotTestCase):
   def test_param(self):
-    assert Params().get("dp_lon_curve_lat_accel", return_default=True) == 0.
+    assert Params().get("dp_lon_curve_lat_accel", return_default=True) == 1.1
     option = OPTIONS["dp_lon_curve_lat_accel"]
     assert option.values == (0., 1.1, 1.3, 1.5)
     assert [option.text(v, Context()) for v in option.values] == ["Off", "1.1", "1.3", "1.5"]
