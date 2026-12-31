@@ -3,6 +3,8 @@ import os
 import time
 import threading
 
+import numpy as np
+
 import openpilot.cereal.messaging as messaging
 
 from openpilot.cereal import log
@@ -18,6 +20,7 @@ from openpilot.common.gps import get_gps_location_service
 
 from openpilot.dragonpilot.alka import AlkaState
 from openpilot.dragonpilot.helpers import alka_supported
+from openpilot.dragonpilot.green_light import GREEN_LIGHT_ALERT, LEAD_DISTANCE, LOOKAHEAD, GreenLight
 from openpilot.dragonpilot.lead_departure import LEAD_DEPARTED_ALERT, LeadDeparture
 from openpilot.selfdrive.car.car_events import CarEvents
 from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
@@ -71,6 +74,10 @@ class SelfdriveD:
     self.alka = AlkaState(alka_supported(self.CP), self.params.get_bool("dp_lat_alka_brake_pause"))
     self.lead_departure = LeadDeparture()
     self.lead_departure_alert = self.params.get_bool("dp_ui_lead_depart_alert")
+
+    self.green_light = GreenLight()
+    self.green_light_alert = self.params.get_bool("dp_ui_green_light_alert")
+    self.planned_speed = 0.
 
     self.pose_calibrator = PoseCalibrator()
     self.calibrated_pose: Pose | None = None
@@ -549,10 +556,20 @@ class SelfdriveD:
     msg.selfdriveStateExt.alkaActive = self.alka.active
     self.pm.send('selfdriveStateExt', msg)
 
-  def lead_departed(self, CS) -> bool:
+  def driver_has_to_go(self, CS) -> bool:
     # dp: when openpilot or the car's cruise control is on, it drives off by itself
-    waiting = self.lead_departure_alert and CS.canValid and CS.standstill and not CS.gasPressed and CS.gearShifter in ALKA_GEARS and \
-              not self.enabled and not CS.cruiseState.enabled
+    return CS.canValid and CS.standstill and not CS.gasPressed and CS.gearShifter in ALKA_GEARS and not self.enabled and not CS.cruiseState.enabled
+
+  def maybe_green_light(self, CS) -> bool:
+    waiting = self.green_light_alert and self.driver_has_to_go(CS) and self.sm.alive['modelV2'] and self.sm.alive['radarState']
+    if waiting and self.sm.updated['modelV2']:
+      velocity = self.sm['modelV2'].velocity
+      self.planned_speed = float(np.interp(LOOKAHEAD, velocity.t, velocity.x)) if len(velocity.t) and len(velocity.t) == len(velocity.x) else 0.
+    lead = self.sm['radarState'].leadOne
+    return self.green_light.update(waiting, lead.present and lead.dRel < LEAD_DISTANCE, self.planned_speed)
+
+  def lead_departed(self, CS) -> bool:
+    waiting = self.lead_departure_alert and self.driver_has_to_go(CS)
     lead = self.sm['radarState'].leadOne
     return self.lead_departure.update(waiting, lead.present and self.sm.alive['radarState'], lead.dRel, lead.vLead)
 
@@ -569,6 +586,8 @@ class SelfdriveD:
                                                                                 soft_disable_timer, pers])
     if self.lead_departed(CS):
       alerts.append(LEAD_DEPARTED_ALERT)
+    if self.maybe_green_light(CS):
+      alerts.append(GREEN_LIGHT_ALERT)
     self.AM.add_many(self.sm.frame, alerts)
     self.AM.process_alerts(self.sm.frame, clear_event_types)
 
@@ -622,6 +641,7 @@ class SelfdriveD:
       self.is_ldw_enabled = self.params.get_bool("IsLdwEnabled")
       self.disengage_on_accelerator = self.params.get_bool("DisengageOnAccelerator")
       self.lead_departure_alert = self.params.get_bool("dp_ui_lead_depart_alert")
+      self.green_light_alert = self.params.get_bool("dp_ui_green_light_alert")
       personality = self.params.get("LongitudinalPersonality", return_default=True)
       if personality != self._personality_param:
         self.personality = self._personality_param = personality

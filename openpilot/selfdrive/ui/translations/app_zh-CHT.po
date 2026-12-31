@@ -1121,3 +1121,15 @@ msgstr "彎道減速"
 #: openpilot/dragonpilot/settings.py
 msgid "Brake gently before a curve, to a speed at which the car can still steer through it. The number is the sideways acceleration in m/s2: lower is slower. Start with 1.1. Only while openpilot controls the speed. A sharp curve may be seen too late, so always be ready to brake."
 msgstr "進入彎道前先緩緩煞車，減到車子還轉得過去的速度。數字是側向加速度（m/s2），越小過彎越慢，建議先用1.1。只在openpilot控制車速時有作用。急彎可能太晚才看到，請隨時準備煞車。"
+
+#: openpilot/dragonpilot/settings.py
+msgid "Time to Go Alert (No Car Ahead)"
+msgstr "起步提醒（前方無車）"
+
+#: openpilot/dragonpilot/settings.py
+msgid "When you are stopped with no car ahead and the driving model wants to go, play a sound and show a message. It does not see the color of the light: it can be early, or miss it. Not used while cruise is engaged. Always check the light yourself."
+msgstr "停車且前方無車時，駕駛模型認為可以起步就發出聲音並顯示訊息。它不看燈號顏色，可能太早響，也可能沒響。巡航啟用時不作用。請務必自行確認燈號。"
+
+#: openpilot/selfdrive/ui/onroad/alert_renderer.py
+msgid "Maybe Time to Go, Check the Light"
+msgstr "可能可以起步，請看燈號"

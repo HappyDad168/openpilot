@@ -121,6 +121,10 @@ SETTINGS = (
     Option("dp_ui_lead_depart_alert", tr_noop("Lead Car Moved Alert"),
            tr_noop("When you are stopped behind a car and it drives off, play a sound and show a message. Not used while cruise is engaged. " +
                    "Always check for yourself that the way is clear."), offroad_only=False),
+    Option("dp_ui_green_light_alert", tr_noop("Time to Go Alert (No Car Ahead)"),
+           tr_noop("When you are stopped with no car ahead and the driving model wants to go, play a sound and show a message. " +
+                   "It does not see the color of the light: it can be early, or miss it. Not used while cruise is engaged. Always check the light yourself."),
+           offroad_only=False),
     Option("dp_ui_standstill_timer", tr_noop("Standstill Timer"), tr_noop("Show how long the car has been standing still."), offroad_only=False),
     Option("dp_ui_vehicle_info", tr_noop("Vehicle Info"),
            tr_noop("Show what the car reports about itself on the driving screen, such as the gearbox oil temperature. " +

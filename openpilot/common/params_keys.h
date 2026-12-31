@@ -161,6 +161,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"dp_lon_curve_lat_accel", {PERSISTENT, FLOAT, "0.0"}},
     {"dp_lon_ext_radar", {PERSISTENT, BOOL, "0"}},
     {"dp_ui_display_mode", {PERSISTENT, INT, "4"}},
+    {"dp_ui_green_light_alert", {PERSISTENT, BOOL, "0"}},
     {"dp_ui_hide_hud_speed_kph", {PERSISTENT, INT, "30"}},
     {"dp_ui_lead", {PERSISTENT, INT, "0"}},
     {"dp_ui_lead_depart_alert", {PERSISTENT, BOOL, "0"}},
