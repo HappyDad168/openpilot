@@ -30,7 +30,8 @@ class TestDefaults(OpenpilotTestCase):
     for key, value in (("dp_vag_avoid_eps_lockout", True), ("dp_lat_road_edge_detection", True), ("dp_lon_acm", True), ("dp_lon_apm", True),
                        ("dp_ui_display_mode", 4), ("dp_ui_hide_hud_speed_kph", 30), ("dp_dev_disable_connect", True)):
       assert params.get_default_value(key) == value, key
-      assert OPTIONS[key].values is None or value in OPTIONS[key].values, key
+      values = OPTIONS[key].values
+      assert values is None or value in values, key
     # these change how the car steers and brakes, the driver has to turn them on
     assert params.get_default_value("dp_lat_alka") is False
     assert params.get_default_value("AlphaLongitudinalEnabled") is None
