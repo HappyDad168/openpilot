@@ -1014,10 +1014,6 @@ msgstr "文字"
 msgid "Gauges"
 msgstr "儀表"
 
-#: openpilot/dragonpilot/gauges.py
-msgid "Battery"
-msgstr "電瓶"
-
 #: openpilot/dragonpilot/onroad_ui.py
 msgid "Gearbox oil"
 msgstr "變速箱油"

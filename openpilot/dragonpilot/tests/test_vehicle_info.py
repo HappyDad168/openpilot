@@ -18,13 +18,16 @@ from openpilot.cereal import messaging
 from openpilot.common.params import Params
 from openpilot.common.test import OpenpilotTestCase
 from openpilot.dragonpilot import gauges as module
+from openpilot.dragonpilot.gauge_dials import BOOST_DIAL, FUEL_DIAL, PAGE_RADIUS, RPM_DIAL, SMALL_RADIUS, TEMPERATURES, temperature_dial
 from openpilot.dragonpilot.onroad_ui import vehicle_info_lines
-from openpilot.dragonpilot.vehicle_info import MAX_AGE, SIGNALS, VehicleInfo, decode
+from openpilot.dragonpilot.vehicle_info import MAX_AGE, RATE, SIGNALS, RelativePressure, VehicleInfo, decode
+from openpilot.dragonpilot.voltage_history import DURATION, VoltageHistory
 from openpilot.system.manager.process_config import managed_processes
-from openpilot.system.ui.lib.application import MousePos
+from openpilot.system.ui.lib.application import MousePos, gui_app
 
 VALUES = {"gearboxOilTemp": 86., "engineOilTemp": 95., "coolantTemp": 90., "intakeTemp": 33., "outsideTemp": 23.5,
-          "boostPressure": 1.35, "engineOilPressure": 2.4, "gear": 5., "fuelLiters": 42.}
+          "boostPressure": 1.35, "engineOilPressure": 2.4, "gear": 5., "fuelLiters": 42.,
+          "engineRpm": 2250., "engineRpmLimit": 6000., "intakeVacuum": 0., "tankCapacity": 58., "lowFuel": 1.}
 
 
 def frames(values=VALUES):
@@ -54,7 +57,7 @@ class TestDecode(OpenpilotTestCase):
       assert ref.is_little_endian and not ref.is_signed and message.size == 8
       # the largest known value is the one in the range of the DBC
       high = float(re.search(rf"SG_ {signal.name} : .*?\[.*?\|(.*?)\]", text)[1])
-      if signal.name != "MO_Istgang":
+      if signal.name not in ("MO_Istgang", "MO_obere_Drehzahlgrenze"):  # these allow the special values too
         assert abs(signal.raw_max * signal.factor + signal.offset - high) < 1.6, signal.name
 
   def test_values(self):
@@ -73,8 +76,61 @@ class TestDecode(OpenpilotTestCase):
 
   def test_not_available_values(self):
     for key, signal in SIGNALS.items():
-      assert math.isnan(decode(signal, b"\xff" * 8)), key
+      if key != "lowFuel":  # one bit
+        assert math.isnan(decode(signal, b"\xff" * 8)), key
       assert math.isnan(decode(signal, b"\x00" * 4)), key
+
+
+class TestRelativePressure(OpenpilotTestCase):
+  NAN = float("nan")
+
+  def update(self, pressure, boost, vacuum=0., rpm=2000.):
+    return pressure.update({"boostPressure": boost, "intakeVacuum": vacuum, "engineRpm": rpm})
+
+  def test_vacuum_and_boost(self):
+    p = RelativePressure()
+    assert self.update(p, 1., vacuum=630.) == -.63
+    assert abs(self.update(p, 1.58) - .58) < 1e-6
+    assert self.update(p, .97) == 0.
+
+  def test_learns_the_air_pressure_at_idle(self):
+    p = RelativePressure()
+    for _ in range(round(30 * RATE)):  # 2000 m high
+      assert self.update(p, .8, vacuum=500., rpm=750.) == -.5
+    assert abs(self.update(p, 1.4) - .6) < .01
+    for _ in range(round(30 * RATE)):  # not from boost, and not while the engine speed isn't known
+      self.update(p, 1.05)
+      self.update(p, 1.8, rpm=750.)
+      self.update(p, 1.05, rpm=self.NAN)
+    assert abs(self.update(p, 1.4) - .6) < .01
+
+  def test_missing_values(self):
+    p = RelativePressure()
+    assert math.isnan(self.update(p, self.NAN))
+    assert math.isnan(self.update(p, self.NAN, vacuum=self.NAN, rpm=self.NAN))
+    assert self.update(p, self.NAN, vacuum=400.) == -.4
+    assert abs(self.update(p, 1.5, vacuum=self.NAN, rpm=self.NAN) - .5) < 1e-6
+    assert p.ambient == 1.
+
+
+class TestVoltageHistory(OpenpilotTestCase):
+  def test_lines(self):
+    history = VoltageHistory()
+    assert history.lines(0.) == []
+    history.add(12., 0.)
+    assert history.lines(0.) == []  # one point is no line
+    for i in range(1, 2001):
+      history.add(14., i / 2)
+    line, = history.lines(1000.)
+    assert len(line) == 2 * DURATION + 1 and line[0].tolist() == [DURATION, 14.] and line[-1].tolist() == [0., 14.]
+
+  def test_gap_and_no_reading(self):
+    history = VoltageHistory()
+    for now, volts in ((0., 12.), (.5, 12.), (1., 0.), (1.5, 12.), (20., 14.), (20.5, 14.)):
+      history.add(volts, now)
+    assert [len(line) for line in history.lines(21.)] == [3, 2]
+    assert [len(line) for line in history.lines(301.)] == [2]  # the old ones go away without new ones too
+    assert history.lines(1000.) == []
 
 
 class TestText(OpenpilotTestCase):
@@ -87,7 +143,7 @@ class FakeState:
   """What the gauges use of ui_state"""
   def __init__(self, mode=2, alert='none', alive=True, voltage=14100, **values):
     self.dp_ui_vehicle_info = mode
-    info = SimpleNamespace(**(VALUES | values))
+    info = SimpleNamespace(**(VALUES | {"relativePressure": .35} | values))
     messages = {'vehicleInfoExt': info, 'peripheralState': SimpleNamespace(voltage=voltage), 'selfdriveState': SimpleNamespace(alertSize=alert)}
     self.sm = type("SM", (dict,), {"alive": {'vehicleInfoExt': alive, 'peripheralState': True}})(messages)
 
@@ -101,34 +157,58 @@ class TestGauges(OpenpilotTestCase):
   def render(self, gauges, hide_small=False, **kwargs):
     drawn = []
     with patch("openpilot.selfdrive.ui.ui_state.ui_state", FakeState(**kwargs)), \
-         patch.object(module, "draw_gauge", lambda g, value, needle, x, y, r, small: drawn.append((g.key, x, y, r, small))), \
+         patch.object(module, "draw_gauge", lambda g, reading, x, y, small: drawn.append((g.key, x, y, small))), \
          patch.object(module.rl, "draw_rectangle_rec", lambda *_: None):
       gauges.render(self.RECT, hide_small)
     return drawn
 
   def test_definitions(self):
     keys = [g.key for g in module.GAUGES]
-    assert set(keys) - {"batteryVoltage"} <= set(SIGNALS) and len(set(keys)) == len(keys)
-    for g in module.GAUGES:
-      steps = (g.high - g.low) / g.step
-      assert abs(steps - round(steps)) < 1e-6 and (g.red is None or g.low < g.red < g.high)
+    assert set(keys) - {"batteryVoltage", "relativePressure"} <= set(SIGNALS) and len(set(keys)) == len(keys)
+    for t in TEMPERATURES.values():
+      steps = (t.high - t.low) / t.step
+      assert abs(steps - round(steps)) < 1e-6 and (t.low if t.blue is None else t.blue) < t.red < t.high
 
   def test_needle_stays_on_the_scale(self):
-    g = module.GAUGES[0]
-    assert module.needle_angle(g, -50.) == module.needle_angle(g, g.low) == math.radians(135)
-    assert module.needle_angle(g, 999.) == module.needle_angle(g, g.high) == math.radians(405)
+    for dial in (BOOST_DIAL, RPM_DIAL, FUEL_DIAL, *(temperature_dial(k, small) for k in TEMPERATURES for small in (True, False))):
+      assert dial.degrees(-1e3) == dial.degrees(dial.low) == dial.start
+      assert dial.degrees(1e5) == dial.degrees(dial.high) == dial.end
+
+  def test_engine_speed_limit(self):
+    for limit, red in ((6000., 6000.), (float("nan"), 6500.), (50., 6500.), (12700., 6500.)):
+      assert module.rpm_red(limit) == red
+
+  def test_draws(self):
+    """every gauge with normal, extreme and missing values"""
+    nan = float("nan")
+    infos = ({}, {"intakeVacuum": nan, "engineRpmLimit": nan, "tankCapacity": nan, "lowFuel": nan}, {"engineRpmLimit": 8000., "lowFuel": 0.})
+    module.voltage_history.add(14., time.monotonic() - 1)
+    module.voltage_history.add(14.1, time.monotonic())
+    gui_app.init_window("test")
+    try:
+      for g in module.GAUGES:
+        for value in (-100., 0., 5., 1e4):
+          for info in infos:
+            reading = module.Reading(value, value, SimpleNamespace(**(VALUES | info)))
+            module.draw_gauge(g, reading, 500., 500., False)
+            if g.draw_small is not None:
+              module.draw_gauge(g, reading, 500., 500., True)
+    finally:
+      gui_app.close()
 
   def test_small_and_page(self):
     gauges = module.Gauges()
     small = self.render(gauges)
-    assert [d[0] for d in small] == ["gearboxOilTemp", "engineOilTemp", "coolantTemp", "boostPressure"] and all(d[4] for d in small)
+    assert [d[0] for d in small] == ["gearboxOilTemp", "engineOilTemp", "coolantTemp", "relativePressure"] and all(d[3] for d in small)
     assert not gauges.handle_press(MousePos(1080, 540))  # opens the sidebar as always
     assert gauges.handle_press(MousePos(small[2][1], small[2][2]))
     page = self.render(gauges)
-    assert len(page) == len(module.GAUGES) and not any(d[4] for d in page)
-    for _, x, y, r, _ in page:  # with the labels
-      assert self.RECT.x <= x - r and x + r <= self.RECT.x + self.RECT.width
-      assert self.RECT.y <= y - r and y + 1.35 * r <= self.RECT.y + self.RECT.height
+    assert len(page) == len(module.GAUGES) and not any(d[3] for d in page)
+    for drawn, r in ((small, SMALL_RADIUS), (page, PAGE_RADIUS)):
+      for _, x, y, _ in drawn:
+        assert self.RECT.x <= x - r and x + r <= self.RECT.x + self.RECT.width
+        assert self.RECT.y <= y - r and y + r <= self.RECT.y + self.RECT.height
+        assert all(math.hypot(x - x1, y - y1) >= 2 * r for _, x1, y1, _ in drawn if (x, y) != (x1, y1))
     assert gauges.handle_press(MousePos(1080, 540)) and not gauges.page_open
 
   def test_alert_closes_the_page(self):
@@ -143,17 +223,18 @@ class TestGauges(OpenpilotTestCase):
   def test_nothing_to_show(self):
     assert self.render(module.Gauges(), mode=0) == self.render(module.Gauges(), mode=1) == []
     assert self.render(module.Gauges(), hide_small=True) == []
-    nan = dict.fromkeys(VALUES, float("nan"))
+    nan = dict.fromkeys([*VALUES, "relativePressure"], float("nan"))
     assert self.render(module.Gauges(), voltage=0, **nan) == []
-    assert [d[0] for d in self.render(module.Gauges(), alive=False)] == ["batteryVoltage"]
     gauges = module.Gauges()
+    assert self.render(gauges, alive=False) == []  # the voltage has no small gauge
     gauges.page_open = True
+    assert [d[0] for d in self.render(gauges, alive=False)] == ["batteryVoltage"]
     self.render(gauges, mode=0)
     assert not gauges.page_open
 
   def test_missing_values_leave_no_gap(self):
     assert [d[0] for d in self.render(module.Gauges(), gearboxOilTemp=float("nan"))] == \
-      ["engineOilTemp", "coolantTemp", "boostPressure", "engineOilPressure"]
+      ["engineOilTemp", "coolantTemp", "relativePressure", "intakeTemp"]
 
 
 class TestProcess(OpenpilotTestCase):
@@ -189,9 +270,11 @@ class TestProcess(OpenpilotTestCase):
     info = self._run(CAR.SKODA_KODIAQ_MK1)
     for key, value in VALUES.items():
       assert abs(getattr(info, key) - value) < .4, key
+    assert abs(info.relativePressure - .35) < .01
 
   def test_other_platform(self):
     info = self._run(CAR.VOLKSWAGEN_GOLF_MK7)
     assert abs(info.gearboxOilTemp - 86.) < .4
     info = self._run(CAR.VOLKSWAGEN_PASSAT_NMS)  # the same numbers mean something else there
     assert all(math.isnan(getattr(info, key)) for key in SIGNALS)
+    assert math.isnan(info.relativePressure)
