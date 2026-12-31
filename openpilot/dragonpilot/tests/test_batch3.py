@@ -268,7 +268,9 @@ class TestProcesses(OpenpilotTestCase):
     onroad = [(t, not_run) for t, started, not_run in calls if started]
     delayed = [t for t, not_run in onroad if {"loggerd", "encoderd"} <= set(not_run)]
     assert not any("loggerd" in not_run for _, started, not_run in calls if not started)
-    self.assertAlmostEqual(delayed[-1] - onroad[0][0], 1., delta=.2)
+    # from when the drive starts. the first call can come late: manager waits for the disk in between
+    recording = next(t for t, not_run in onroad if "loggerd" not in not_run) - (start + .5)
+    assert 1. <= recording < 1.5, recording
     assert "loggerd" not in onroad[-1][1] and len(delayed) < len(onroad)
 
 
@@ -452,5 +454,7 @@ class TestTethering(OpenpilotTestCase):
     net._on_network_updated([])
     assert requests == [True]
     net._toggle_tethering()
-    time.sleep(.2)
+    deadline = time.monotonic() + 5
+    while not Params().get_bool("dp_dev_tethering") and time.monotonic() < deadline:  # it's written in the background
+      time.sleep(.02)
     assert Params().get_bool("dp_dev_tethering")

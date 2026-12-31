@@ -35,6 +35,12 @@ struct VehicleInfoExt @0xda96579883444c35 {
   engineOilPressure @6 :Float32;  # bar
   gear @7 :Float32;
   fuelLiters @8 :Float32;
+  engineRpm @9 :Float32;
+  engineRpmLimit @10 :Float32;
+  intakeVacuum @11 :Float32;       # mbar below the air pressure
+  tankCapacity @12 :Float32;       # L
+  lowFuel @13 :Float32;            # 0 or 1
+  relativePressure @14 :Float32;   # bar, in the intake manifold. 0 is the air pressure
 }
 
 struct CustomReserved4 @0x80ae746ee2596b11 {

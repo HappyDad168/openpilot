@@ -10,6 +10,7 @@ from openpilot.common.params import Params
 from openpilot.common.realtime import drop_realtime
 from openpilot.common.swaglog import cloudlog
 from openpilot.dragonpilot.helpers import display_should_be_on
+from openpilot.dragonpilot.voltage_history import voltage_history
 from openpilot.selfdrive.ui.lib.prime_state import PrimeState
 from openpilot.selfdrive.ui.lib.notifications import Notifications
 from openpilot.system.ui.lib.application import gui_app
@@ -205,6 +206,9 @@ class UIState:
       self.light_sensor = max(100.0 - scale * cam_state.exposureValPercent, 0.0)
     elif not self.sm.alive["wideRoadCameraState"] or not self.sm.valid["wideRoadCameraState"]:
       self.light_sensor = -1
+
+    if self.sm.updated["peripheralState"]:
+      voltage_history.add(self.sm["peripheralState"].voltage / 1000., time.monotonic())
 
     # Update started state
     self.started = self.sm["deviceState"].started and self.ignition
