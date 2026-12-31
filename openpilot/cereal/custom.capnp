@@ -41,6 +41,8 @@ struct VehicleInfoExt @0xda96579883444c35 {
   tankCapacity @12 :Float32;       # L
   lowFuel @13 :Float32;            # 0 or 1
   relativePressure @14 :Float32;   # bar, in the intake manifold. 0 is the air pressure
+  wiper @15 :Float32;              # 0 or 1, the front wiper is moving
+  rearFogLight @16 :Float32;       # 0 or 1
 }
 
 struct CustomReserved4 @0x80ae746ee2596b11 {

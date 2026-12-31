@@ -42,6 +42,8 @@ SIGNALS = {
   "intakeVacuum": Signal("Motor_20", "MO_rel_Saugrohrdruck", 0x121, 30, 6, 18., 0., 0, 62),  # 0 is also above the air pressure
   "tankCapacity": Signal("Kombi_03", "KBI_Max_Tankinhalt", 0x6B8, 40, 8, .5, 0., 1, 253),
   "lowFuel": Signal("Kombi_01", "KBI_Tankwarnung", 0x30B, 16, 1, 1., 0., 0, 1),
+  "wiper": Signal("Gateway_72", "Wischer_vorne_aktiv", 0x3DB, 27, 1, 1., 0., 0, 1),
+  "rearFogLight": Signal("Licht_hinten_01", "LH_Nebelschluss_aktiv", 0x3D6, 12, 1, 1., 0., 0, 1),
 }
 ADDRESSES = frozenset(s.address for s in SIGNALS.values())
 UNKNOWN = float("nan")

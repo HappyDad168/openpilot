@@ -28,7 +28,8 @@ from openpilot.system.ui.lib.application import MousePos, gui_app
 
 VALUES = {"gearboxOilTemp": 86., "engineOilTemp": 95., "coolantTemp": 90., "intakeTemp": 33., "outsideTemp": 23.5,
           "boostPressure": 1.35, "engineOilPressure": 2.4, "gear": 5., "fuelLiters": 42.,
-          "engineRpm": 2250., "engineRpmLimit": 6000., "intakeVacuum": 0., "tankCapacity": 58., "lowFuel": 1.}
+          "engineRpm": 2250., "engineRpmLimit": 6000., "intakeVacuum": 0., "tankCapacity": 58., "lowFuel": 1.,
+          "wiper": 1., "rearFogLight": 1.}
 
 
 def frames(values=VALUES):
@@ -77,7 +78,7 @@ class TestDecode(OpenpilotTestCase):
 
   def test_not_available_values(self):
     for key, signal in SIGNALS.items():
-      if key != "lowFuel":  # one bit
+      if signal.size > 1:
         assert math.isnan(decode(signal, b"\xff" * 8)), key
       assert math.isnan(decode(signal, b"\x00" * 4)), key
 
@@ -137,7 +138,7 @@ class TestVoltageHistory(OpenpilotTestCase):
 class TestText(OpenpilotTestCase):
   def test_lines(self):
     info = SimpleNamespace(**(VALUES | {"boostPressure": float("nan")}))
-    assert [v for _, v in vehicle_info_lines(info)] == ["86°C", "95°C", "90°C", "33°C", "23.5°C", "2.4 bar", "5", "42 L"]
+    assert [v for _, v in vehicle_info_lines(info)] == ["86°C", "95°C", "90°C", "33°C", "23.5°C", "2.4 bar", "5", "42 L", "On", "On"]
 
 
 class FakeState:
@@ -289,3 +290,17 @@ class TestProcess(OpenpilotTestCase):
     info = self._run(CAR.VOLKSWAGEN_PASSAT_NMS)  # the same numbers mean something else there
     assert all(math.isnan(getattr(info, key)) for key in SIGNALS)
     assert math.isnan(info.relativePressure)
+
+
+class TestWiperAndFogLight(OpenpilotTestCase):
+  def test_lines(self):
+    for wiper, fog in ((0., 1.), (1., 0.)):
+      info = messaging.new_message('vehicleInfoExt').vehicleInfoExt
+      values = filled({"wiper": wiper, "rearFogLight": fog}).values(100.)
+      for key, value in values.items():
+        setattr(info, key, value)
+      assert vehicle_info_lines(info) == [("Wiper", "On" if wiper else "Off"), ("Rear fog light", "On" if fog else "Off")]
+    info = messaging.new_message('vehicleInfoExt').vehicleInfoExt
+    for key, value in filled({}).values(100.).items():
+      setattr(info, key, value)
+    assert vehicle_info_lines(info) == []  # not sent by this car

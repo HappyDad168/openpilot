@@ -129,18 +129,22 @@ VEHICLE_INFO = (
   ("engineOilPressure", tr_noop("Oil pressure"), "{:.1f} bar"),
   ("gear", tr_noop("Gear"), "{:.0f}"),
   ("fuelLiters", tr_noop("Fuel"), "{:.0f} L"),
+  ("wiper", tr_noop("Wiper"), None),  # on or off
+  ("rearFogLight", tr_noop("Rear fog light"), None),
 )
 
 
 def vehicle_info_lines(info) -> list[tuple[str, str]]:
   """The values that the car sends"""
-  return [(tr(label), text.format(value)) for key, label, text in VEHICLE_INFO if math.isfinite(value := getattr(info, key))]
+  return [(tr(label), text.format(value) if text else tr("On") if value else tr("Off"))
+          for key, label, text in VEHICLE_INFO if math.isfinite(value := getattr(info, key))]
 
 
 class VehicleInfoText:
   """A list on the left, below the set speed"""
   SIZE = 44
   X, VALUE_X, Y = 60, 270, 300
+  ROWS, COLUMN = 9, 440  # the driver monitoring icon is below the 9th
 
   def render(self, rect: rl.Rectangle) -> None:
     from openpilot.selfdrive.ui.ui_state import ui_state
@@ -152,6 +156,6 @@ class VehicleInfoText:
     font = gui_app.font(FontWeight.MEDIUM)
     for i, line in enumerate(vehicle_info_lines(sm['vehicleInfoExt'])):
       for x, text in zip((self.X, self.VALUE_X), line, strict=True):
-        pos = rl.Vector2(rect.x + x, rect.y + self.Y + i * (self.SIZE + 10))
+        pos = rl.Vector2(rect.x + x + i // self.ROWS * self.COLUMN, rect.y + self.Y + i % self.ROWS * (self.SIZE + 10))
         rl.draw_text_ex(font, text, rl.Vector2(pos.x + 2, pos.y + 2), self.SIZE, 0, rl.BLACK)
         rl.draw_text_ex(font, text, pos, self.SIZE, 0, rl.WHITE)

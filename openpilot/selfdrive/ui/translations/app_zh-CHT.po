@@ -1133,3 +1133,15 @@ msgstr "停車且前方無車時，駕駛模型認為可以起步就發出聲音
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "Maybe Time to Go, Check the Light"
 msgstr "可能可以起步，請看燈號"
+
+#: openpilot/dragonpilot/onroad_ui.py
+msgid "Wiper"
+msgstr "雨刷"
+
+#: openpilot/dragonpilot/onroad_ui.py
+msgid "Rear fog light"
+msgstr "後霧燈"
+
+#: openpilot/dragonpilot/onroad_ui.py
+msgid "On"
+msgstr "開"
