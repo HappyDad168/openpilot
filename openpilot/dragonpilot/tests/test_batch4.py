@@ -21,20 +21,21 @@ KPH = 1 / 3.6
 class TestDefaults(OpenpilotTestCase):
   def test_off_by_default(self):
     params = Params()
-    for key, value in (("dp_lat_alka_brake_pause", False), ("dp_lat_blinker_pause_kph", 0), ("dp_ui_lead_depart_alert", False),
-                       ("dp_ui_standstill_timer", False), ("dp_ui_system_usage", False)):
+    for key, value in (("dp_lat_alka_brake_pause", False), ("dp_ui_lead_depart_alert", False),
+                       ("dp_ui_standstill_timer", False), ("dp_dev_delay_loggerd", 0)):
       assert params.get(key, return_default=True) == value, key
 
   def test_new_install(self):
     params = Params()
     for key, value in (("dp_vag_avoid_eps_lockout", True), ("dp_lat_road_edge_detection", True), ("dp_lon_acm", True), ("dp_lon_apm", True),
-                       ("dp_ui_display_mode", 4), ("dp_ui_hide_hud_speed_kph", 30), ("dp_dev_disable_connect", True),
-                       ("dp_lon_curve_lat_accel", 1.1), ("dp_ui_green_light_alert", True)):
+                       ("dp_ui_display_mode", 4), ("dp_ui_hide_hud_speed_kph", 90), ("dp_dev_disable_connect", True),
+                       ("dp_lon_curve_lat_accel", 1.1), ("dp_ui_green_light_alert", True), ("dp_lat_alka", True),
+                       ("dp_lat_blinker_pause_kph", 40), ("dp_lat_lca_speed", 20), ("dp_lat_lca_auto_sec", .5), ("dp_ui_vehicle_info", 2),
+                       ("dp_ui_system_usage", True), ("dp_ui_rainbow", True), ("dp_dev_auto_shutdown_in", 15)):
       assert params.get_default_value(key) == value, key
       values = OPTIONS[key].values
       assert values is None or value in values, key
-    # these take over steering and braking, the driver has to turn them on
-    assert params.get_default_value("dp_lat_alka") is False
+    # this takes over braking, the driver has to turn it on
     assert params.get_default_value("AlphaLongitudinalEnabled") is None
 
   def test_update_keeps_settings(self):
@@ -45,9 +46,11 @@ class TestDefaults(OpenpilotTestCase):
     params = Params()
     params.put("dp_ui_display_mode", 0, block=True)
     params.put_bool("dp_dev_disable_connect", False, block=True)
+    params.put_bool("dp_lat_alka", False, block=True)
     manager.manager_init()
     assert params.get("dp_ui_display_mode") == 0 and params.get("dp_dev_disable_connect") is False
-    assert params.get("dp_ui_hide_hud_speed_kph") == 30 and params.get("dp_lon_acm") is True  # not stored before
+    assert params.get("dp_lat_alka") is False
+    assert params.get("dp_ui_hide_hud_speed_kph") == 90 and params.get("dp_lon_acm") is True  # not stored before
     assert params.get("AlphaLongitudinalEnabled") is None
 
 
